@@ -31,7 +31,9 @@ Use this on the iPhone in a-Shell after the project files are available in a-She
    codex app-server --listen ws://127.0.0.1:4174
    ```
 
-   Leave it in the foreground and switch to Safari on the same iPhone. Open `http://127.0.0.1:4174/readyz`; the expected response is `200 OK`. Return to a-Shell and stop the server with Ctrl+C. This confirms only App Server startup and local HTTP reachability, not the Node bridge or PWA round trip. Do not claim the full diagnostic is ready until a supported way to run both processes has been demonstrated.
+   Leave it in the foreground and switch to Safari on the same iPhone. Open `http://127.0.0.1:4174/readyz`; the expected response is `200 OK`. In the observed attempt, Safari stayed on a loading indicator and returned no response. Return to a-Shell and stop the server with Ctrl+C. This result is blocked/inconclusive: it does not prove the listener started or distinguish iOS suspension from transport failure. Do not claim the full diagnostic is ready until a supported way to run both processes has been demonstrated.
+
+   Background launch attempts are not currently a workaround: `dash -c '... &'` did not return to the prompt, and a trailing `&` at the normal a-Shell prompt was passed to Codex as an argument. Managed daemon start is unavailable in the installed CLI package.
 
    The following external-server command is for a future validated multi-process arrangement; it is not yet an iPhone run step:
 
@@ -82,7 +84,9 @@ If App Server exits, Safari cannot load the loopback page, or a-Shell cannot spa
    codex app-server --listen ws://127.0.0.1:4174
    ```
 
-   フォアグラウンドのままSafariへ切り替え、同じiPhoneで`http://127.0.0.1:4174/readyz`を開きます。期待値は`200 OK`です。a-Shellに戻ってCtrl+Cで停止します。これはApp Server起動とローカルHTTP到達性だけを確認し、NodeブリッジやPWA往復は確認しません。2プロセスを動かすサポート済み方式が実証されるまで、診断アプリ全体が動作したとは扱いません。
+   フォアグラウンドのままSafariへ切り替え、同じiPhoneで`http://127.0.0.1:4174/readyz`を開きます。期待値は`200 OK`です。今回の実機試行ではSafariの読み込み表示が続き、応答はありませんでした。a-Shellに戻ってCtrl+Cで停止します。この結果だけでは、待受開始の成否やiOSによる一時停止と通信障害を区別できません。2プロセスを動かすサポート済み方式が実証されるまで、診断アプリ全体が動作したとは扱いません。
+
+   バックグラウンド起動も現状では回避策になっていません。`dash -c '... &'`はプロンプトへ戻らず、a-Shell標準プロンプトでは末尾の`&`がCodex引数として渡されました。インストール済みCLIではmanaged daemonも起動できません。
 
    次の外部App Serverコマンドは、複数プロセス方式が検証できた後に使用するためのもので、現時点のiPhone手順ではありません。
 
