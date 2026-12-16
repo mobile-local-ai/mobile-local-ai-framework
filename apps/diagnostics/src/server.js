@@ -5,6 +5,7 @@ import { JsonRpcClient } from '@mobile-local-ai/json-rpc';
 import { startAppServerAfterBrowser } from './runtime-launch.js';
 import { probeTcpPort, probeWebSocketUpgrade } from './transport-probe.js';
 import { observeWebSocketHandshake } from './websocket-observer.js';
+import { probeNativeWebSocket } from './native-websocket-probe.js';
 
 const host = '127.0.0.1';
 const port = Number(process.env.PORT || 4173);
@@ -22,6 +23,8 @@ let shuttingDown = false;
 let appServerState = 'not-started';
 let upgradeProbeState = 'not-probed';
 let upgradeCompressionState = 'unknown';
+let localWebSocketProbe;
+let connectionStarting = false;
 
 const appServerExternal = process.env.APP_SERVER_EXTERNAL === '1';
 const openInternalBrowser = process.env.APP_SERVER_OPEN_INTERNAL_BROWSER === '1';
@@ -80,6 +83,22 @@ async function rpc(method, params = {}) {
 function startConnection() {
   if (shuttingDown) return;
   if (socket && socket.readyState < 2) return;
+  if (connectionStarting) return;
+  connectionStarting = true;
+  localWebSocketProbe ||= probeNativeWebSocket(host).then((result) => {
+    enqueue({ method: 'bridge/localWebSocketProbe', params: result });
+    return result;
+  }).catch((error) => {
+    const result = { state: error.code || error.name || 'probe-error', originHeader: 'unknown' };
+    enqueue({ method: 'bridge/localWebSocketProbe', params: result });
+    return result;
+  });
+  localWebSocketProbe.then(() => {
+    connectionStarting = false;
+    if (!shuttingDown && !(socket && socket.readyState < 2)) connectAppServer();
+  });
+}
+function connectAppServer() {
   const handshake = observeWebSocketHandshake(host, appServerPort);
   socket = new WebSocket(`ws://${host}:${appServerPort}`);
   socket.addEventListener('open', async () => {

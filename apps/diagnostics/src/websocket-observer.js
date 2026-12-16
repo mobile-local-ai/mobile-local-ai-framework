@@ -13,6 +13,8 @@ export function observeWebSocketHandshake(host, port) {
     responseStatus: 'unknown',
     responseCompression: 'unknown',
     requestError: 'none',
+    requestErrorCode: 'unknown',
+    requestErrorMessage: 'unknown',
   };
   let targetRequest;
   const origin = `http://${host}:${port}`;
@@ -47,6 +49,8 @@ export function observeWebSocketHandshake(host, port) {
   const onError = ({ request, error }) => {
     if (request !== targetRequest) return;
     state.requestError = typeof error?.name === 'string' ? error.name.slice(0, 80) : 'unknown';
+    state.requestErrorCode = typeof error?.code === 'string' ? error.code.slice(0, 80) : 'none';
+    state.requestErrorMessage = typeof error?.message === 'string' ? error.message.slice(0, 160) : 'unavailable';
   };
   requestCreated.subscribe(onCreate);
   headersSent.subscribe(onSendHeaders);

@@ -38,6 +38,8 @@ test('observes only safe WebSocket request metadata for the target loopback endp
     responseStatus: 'unknown',
     responseCompression: 'unknown',
     requestError: 'none',
+    requestErrorCode: 'unknown',
+    requestErrorMessage: 'unknown',
   });
   observer.stop();
 });
