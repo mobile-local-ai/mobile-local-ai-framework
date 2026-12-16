@@ -19,7 +19,7 @@ iPhone上でnpm installは成功したが、Nodeの`spawn EBUSY`、Safariの`/re
 
 WindowsでApp ServerへのWebSocket接続とinitialize、利用可能モデルへの切替、無害な実推論、4件のテキスト差分受信が成功した。これはデスクトップ結果のみ。iPhoneの手順は[日英併記の実機Runbook](../PHASE_0_DEVICE_RUNBOOK.md)を参照。
 
-Phase 0の最新実機調査では、a-ShellのNode標準WebSocketがHTTP/1解析に必要なWebAssemblyを利用できず、`ERR_WEBASSEMBLY_NOT_SUPPORTED`で失敗することが分かりました。診断アプリは固定バージョンの`ws`クライアントへ切り替えました。Windowsでloopback WebSocketとJSON-RPCのテストは通っていますが、iPhoneでのApp Server接続・初期化・推論は未検証です。詳細と実機手順は[Phase 0検証記録](../PHASE_0_VALIDATION.md)と[Device Runbook](../PHASE_0_DEVICE_RUNBOOK.md)を参照してください。
+Phase 0の最新実機調査では、a-ShellのNode標準WebSocketがHTTP/1解析に必要なWebAssemblyを利用できず、`ERR_WEBASSEMBLY_NOT_SUPPORTED`で失敗することが分かりました。診断アプリを固定バージョンの`ws`クライアントへ切り替えた結果、iPhoneでApp Server接続・初期化・モデル一覧取得に成功しました。無害な推論、ストリーミング、中断、ファイル操作、再接続は未検証です。詳細と実機手順は[Phase 0検証記録](../PHASE_0_VALIDATION.md)と[Device Runbook](../PHASE_0_DEVICE_RUNBOOK.md)を参照してください。
 
 ## 開発順序
 診断→共通通信基盤→Studio Free→PWA生成→公開α→Pro自動化→公開/ホスティング→課金→広告→追加エージェント→ネイティブ製品化→Marketplace。日程は未確定。
