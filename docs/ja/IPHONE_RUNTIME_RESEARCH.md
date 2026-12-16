@@ -64,7 +64,7 @@ iPhoneで統合モードを初回実行すると、診断UIに`Forbidden`が表�
 
 次の実機試行ではUIが表示され、`WebSocket connection failed`と`Disconnected; reconnecting`が繰り返されました。a-Shellのログにはinternalbrowser終了とApp Server起動開始が出ており、spawnエラーやプロセス終了ログはありませんでした。ただし、これだけではApp ServerがWebSocketポートを待ち受けた証拠になりません。ブリッジはApp Server子プロセスの状態と、WebSocketエラー時の4174番TCP到達性をUIイベントに記録するようにしました。`tcpPortState: "open"`はTCP待受あり・WebSocket側要調査、`ECONNREFUSED`は待受に到達できない状態です。`appServerState`でspawnエラーや終了コードを確認できます。CLI出力や認証情報は記録しません。このTCP診断はアプリケーションデータを送信せず、接続後すぐ閉じます。
 
-その後の実機結果は`upgradeProbeState: "upgrade-accepted"`、`upgradeCompressionState: "none"`、`webSocketErrorName: "TypeError"`、`closeCode: 1006`・`wasClean: false`でした。圧縮拡張付きの生Upgradeは受理されましたが、サーバーは圧縮をネゴシエーションしませんでした。Undiciはリクエスト生成と一般的な`Error`を報告しましたが、送信ヘッダーや応答ステータスは端末上で取得できませんでした。失敗箇所はまだ特定できていません。次の診断ではApp Server接続の前に、一時loopbackサーバーに対するNode WebSocket自己試験を追加します。a-ShellのNodeクライアント/ランタイムの問題かCodex App Server固有の問題かを切り分けます。JSON-RPC初期化は未検証です。
+最新の実機出力で原因が判明しました。UndiciはHTTP/1解析にWebAssemblyが必要ですが、このa-Shell Node環境では利用できず、`ERR_WEBASSEMBLY_NOT_SUPPORTED`を報告しています。診断アプリはNode標準HTTP/TCP上で動く固定バージョンの`ws` WebSocketクライアントへ切り替え、圧縮を無効にしました。Node標準WebSocketのloopback自己試験は環境制約の記録用に残します。loopback WebSocketとJSON-RPCのWindows統合テストは成功しましたが、iPhoneでの`ws`からCodex App Serverへの接続とJSON-RPC初期化は未検証です。このパッケージに必須依存はなく、任意のネイティブ高速化モジュールはインストールしません。
 
 ## 完了ゲート
 

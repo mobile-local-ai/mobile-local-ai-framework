@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
+import { channel } from 'node:diagnostics_channel';
 
 export function probeNativeWebSocket(host = '127.0.0.1', timeoutMs = 1500) {
   return new Promise((resolve) => {
@@ -7,17 +8,34 @@ export function probeNativeWebSocket(host = '127.0.0.1', timeoutMs = 1500) {
     let client;
     let upgradedSocket;
     let originHeader = 'unknown';
+    let targetRequest;
+    let requestErrorCode = 'none';
+    let requestErrorMessage = 'none';
+    const requestCreated = channel('undici:request:create');
+    const requestFailed = channel('undici:request:error');
+    const onCreate = ({ request }) => {
+      if (String(request.origin) === `http://${host}:${server.address()?.port}` && request.path === '/') targetRequest = request;
+    };
+    const onRequestError = ({ request, error }) => {
+      if (request !== targetRequest) return;
+      requestErrorCode = typeof error?.code === 'string' ? error.code.slice(0, 80) : 'none';
+      requestErrorMessage = typeof error?.message === 'string' ? error.message.slice(0, 160) : 'unavailable';
+    };
     const server = createServer();
     const finish = (state) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      client?.close();
+      requestCreated.unsubscribe(onCreate);
+      requestFailed.unsubscribe(onRequestError);
+      try { client?.close(); } catch {}
       upgradedSocket?.destroy();
-      server.close();
-      resolve({ state, originHeader });
+      try { server.close(); } catch {}
+      resolve({ state, originHeader, requestErrorCode, requestErrorMessage });
     };
     const timer = setTimeout(() => finish('timeout'), timeoutMs);
+    requestCreated.subscribe(onCreate);
+    requestFailed.subscribe(onRequestError);
     server.once('error', (error) => finish(error.code || 'server-error'));
     server.on('upgrade', (request, socket) => {
       upgradedSocket = socket;

@@ -1,10 +1,11 @@
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
+// The a-Shell Node runtime lacks WebAssembly required by its built-in Undici WebSocket.
+import WebSocket from 'ws';
 import { JsonRpcClient } from '@mobile-local-ai/json-rpc';
 import { startAppServerAfterBrowser } from './runtime-launch.js';
 import { probeTcpPort, probeWebSocketUpgrade } from './transport-probe.js';
-import { observeWebSocketHandshake } from './websocket-observer.js';
 import { probeNativeWebSocket } from './native-websocket-probe.js';
 
 const host = '127.0.0.1';
@@ -86,11 +87,11 @@ function startConnection() {
   if (connectionStarting) return;
   connectionStarting = true;
   localWebSocketProbe ||= probeNativeWebSocket(host).then((result) => {
-    enqueue({ method: 'bridge/localWebSocketProbe', params: result });
+    enqueue({ method: 'bridge/nodeBuiltInWebSocketProbe', params: result });
     return result;
   }).catch((error) => {
     const result = { state: error.code || error.name || 'probe-error', originHeader: 'unknown' };
-    enqueue({ method: 'bridge/localWebSocketProbe', params: result });
+    enqueue({ method: 'bridge/nodeBuiltInWebSocketProbe', params: result });
     return result;
   });
   localWebSocketProbe.then(() => {
@@ -99,8 +100,7 @@ function startConnection() {
   });
 }
 function connectAppServer() {
-  const handshake = observeWebSocketHandshake(host, appServerPort);
-  socket = new WebSocket(`ws://${host}:${appServerPort}`);
+  socket = new WebSocket(`ws://${host}:${appServerPort}`, { perMessageDeflate: false, handshakeTimeout: 5000 });
   socket.addEventListener('open', async () => {
     client = new JsonRpcClient(socket);
     client.subscribe(enqueue);
@@ -115,7 +115,7 @@ function connectAppServer() {
       } catch (error) { enqueue({ method: 'bridge/modelListError', params: { message: error.message } }); }
     } catch (error) { enqueue({ method: 'bridge/error', params: { message: error.message } }); }
   });
-  socket.addEventListener('close', (event) => { handshake.stop(); enqueue({ method: 'bridge/disconnected', params: { closeCode: event.code, wasClean: event.wasClean } }); client = undefined; if (!shuttingDown) setTimeout(startConnection, 1500); });
+  socket.addEventListener('close', (event) => { enqueue({ method: 'bridge/disconnected', params: { closeCode: event.code, wasClean: event.wasClean } }); client = undefined; if (!shuttingDown) setTimeout(startConnection, 1500); });
   socket.addEventListener('error', async (event) => {
     let tcpPortState = 'probe-error';
     try { tcpPortState = await probeTcpPort(host, appServerPort); } catch {}
@@ -131,7 +131,7 @@ function connectAppServer() {
     const code = typeof event.error?.code === 'string' ? event.error.code : undefined;
     const errorName = typeof event.error?.name === 'string' ? event.error.name.slice(0, 80) : undefined;
     const errorMessage = typeof event.error?.message === 'string' ? event.error.message.slice(0, 160) : undefined;
-    enqueue({ method: 'bridge/error', params: { message: 'WebSocket connection failed', appServerState, tcpPortState, upgradeProbeState, upgradeCompressionState, ...handshake.snapshot(), ...(code ? { webSocketErrorCode: code } : {}), ...(errorName ? { webSocketErrorName: errorName } : {}), ...(errorMessage ? { webSocketErrorMessage: errorMessage } : {}) } });
+    enqueue({ method: 'bridge/error', params: { message: 'WebSocket connection failed', appServerState, tcpPortState, upgradeProbeState, upgradeCompressionState, ...(code ? { webSocketErrorCode: code } : {}), ...(errorName ? { webSocketErrorName: errorName } : {}), ...(errorMessage ? { webSocketErrorMessage: errorMessage } : {}) } });
   });
 }
 setTimeout(startConnection, 500);

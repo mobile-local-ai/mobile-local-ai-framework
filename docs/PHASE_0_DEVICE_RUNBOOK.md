@@ -89,7 +89,9 @@ Latest device result: `appServerState: "spawned"`, `tcpPortState: "open"`, and r
 
 Use **Copy diagnostics** to copy the displayed connection status and event log. If clipboard permission/API is unavailable in the installed browser, the UI exposes a selectable text box for manual copy. The copied data excludes the browser session credential; review the event content before sharing it.
 
-Latest device result: `upgradeProbeState: "upgrade-accepted"`, `upgradeCompressionState: "none"`, `webSocketErrorName: "TypeError"`, and `closeCode: 1006` / `wasClean: false`. The server accepts an Origin-less RFC 6455 upgrade without negotiating compression, but the Node WebSocket client still fails before initialization. The Undici diagnostic channels reported an observed request, but no sent-header or response metadata; `requestError` was `Error`. Pull the latest changes and repeat the combined command. A new `bridge/localWebSocketProbe` first checks whether Node's built-in WebSocket can connect to a temporary loopback test server in a-Shell itself. Record its `state` and `originHeader`, then record `originHeader`, `compressionRequested`, `responseStatus`, `responseCompression`, `requestError`, `requestErrorCode`, and `requestErrorMessage` from the App Server error if available. The app-side observer stores only classifications and capped error text, never raw headers or bodies.
+Earlier result before the latest diagnosis: `upgradeProbeState: "upgrade-accepted"`, `upgradeCompressionState: "none"`, `webSocketErrorName: "TypeError"`, and `closeCode: 1006` / `wasClean: false`. Undici reported `ERR_WEBASSEMBLY_NOT_SUPPORTED`; details and the new client workaround are below.
+
+Root cause identified by the latest device output: the built-in Node/Undici WebSocket fails with `ERR_WEBASSEMBLY_NOT_SUPPORTED` because HTTP/1 parsing requires WebAssembly, which this a-Shell environment does not provide. The diagnostics app now uses the pinned `ws` client (Node core HTTP/TCP; optional native accelerators are not installed) with compression disabled, while keeping the built-in self-test to record this runtime limitation. After pulling, run `npm install` to install the new locked dependency, then launch the diagnostic as above. The App Server connection through `ws` has not yet been tested on iPhone; report whether it reaches **Connected and initialized** and include `bridge/nodeBuiltInWebSocketProbe` for the self-test result.
 
 ### F. Record the evidence
 
@@ -186,7 +188,9 @@ loopbackの認証付きUIで**Connected and initialized**を待ちます。接�
 
 **Copy diagnostics**を押すと、接続状態と表示中のイベントログをコピーします。利用中のブラウザでクリップボードAPI/許可が利用できない場合は、手動コピー用の選択可能なテキスト欄を表示します。ブラウザーセッション認証情報はコピー対象外ですが、共有前にイベント内容を確認してください。
 
-最新の実機結果は`upgradeProbeState: "upgrade-accepted"`、`upgradeCompressionState: "none"`、`webSocketErrorName: "TypeError"`、`closeCode: 1006`・`wasClean: false`です。サーバーはOriginなしのRFC 6455 Upgradeを受理し、圧縮拡張を選択していませんが、Node WebSocketクライアントは初期化前に失敗しています。Undici診断チャネルはリクエスト生成を観測しましたが、送信ヘッダーや応答情報は取得できず、`requestError`は`Error`でした。最新版を取得して統合コマンドを再実行してください。新しい`bridge/localWebSocketProbe`は、まずa-Shell内のNode標準WebSocketが一時的なloopbackテストサーバーへ接続できるか確認します。`state`と`originHeader`を記録し、App Server側のエラーにあれば`originHeader`、`compressionRequested`、`responseStatus`、`responseCompression`、`requestError`、`requestErrorCode`、`requestErrorMessage`も記録してください。保存されるのは分類値と長さ制限付きエラー文のみで、生ヘッダーや本文は記録しません。
+根本原因判明前の結果は`upgradeProbeState: "upgrade-accepted"`、`upgradeCompressionState: "none"`、`webSocketErrorName: "TypeError"`、`closeCode: 1006`・`wasClean: false`でした。Undici診断チャネルで`ERR_WEBASSEMBLY_NOT_SUPPORTED`の詳細が判明しました。新しい診断手順は以下を参照してください。
+
+今回の出力で根本原因が判明しました。Node標準WebSocket（Undici）はHTTP/1解析にWebAssemblyを必要としますが、a-Shell環境で利用できず`ERR_WEBASSEMBLY_NOT_SUPPORTED`になっています。診断アプリの接続には、WebAssembly非依存でNode標準HTTP/TCPを使う固定バージョンの`ws`クライアントを採用し、圧縮を無効にしました（任意のネイティブ高速化モジュールは導入しません）。標準WebSocketの自己試験は実行環境の制約記録用として残しています。最新版をpullした後、`npm install`でlockfileに固定された依存を導入してから起動してください。`ws`によるApp Server接続はiPhone未検証です。**Connected and initialized**に到達するかと、自己試験イベント`bridge/nodeBuiltInWebSocketProbe`を共有してください。
 
 ### F. 結果の共有
 
