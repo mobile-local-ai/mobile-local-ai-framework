@@ -64,7 +64,7 @@ iPhoneで統合モードを初回実行すると、診断UIに`Forbidden`が表�
 
 次の実機試行ではUIが表示され、`WebSocket connection failed`と`Disconnected; reconnecting`が繰り返されました。a-Shellのログにはinternalbrowser終了とApp Server起動開始が出ており、spawnエラーやプロセス終了ログはありませんでした。ただし、これだけではApp ServerがWebSocketポートを待ち受けた証拠になりません。ブリッジはApp Server子プロセスの状態と、WebSocketエラー時の4174番TCP到達性をUIイベントに記録するようにしました。`tcpPortState: "open"`はTCP待受あり・WebSocket側要調査、`ECONNREFUSED`は待受に到達できない状態です。`appServerState`でspawnエラーや終了コードを確認できます。CLI出力や認証情報は記録しません。このTCP診断はアプリケーションデータを送信せず、接続後すぐ閉じます。
 
-最新の実機出力で原因が判明しました。UndiciはHTTP/1解析にWebAssemblyが必要ですが、このa-Shell Node環境では利用できず、`ERR_WEBASSEMBLY_NOT_SUPPORTED`を報告しています。診断アプリはNode標準HTTP/TCP上で動く固定バージョンの`ws` WebSocketクライアントへ切り替え、圧縮を無効にしました。Node標準WebSocketのloopback自己試験は環境制約の記録用に残します。ユーザーからiPhone上で**Connected and initialized**と、6モデルを返す`model/list`の成功が報告されました。実機でApp Server WebSocket通信と初期化を確認できました。無害な推論、ストリーミング、中断、ファイル承認、再接続は未検証です。このパッケージに必須依存はなく、任意のネイティブ高速化モジュールはインストールしません。
+最新の実機出力で原因が判明しました。UndiciはHTTP/1解析にWebAssemblyが必要ですが、このa-Shell Node環境では利用できず、`ERR_WEBASSEMBLY_NOT_SUPPORTED`を報告しています。診断アプリはNode標準HTTP/TCP上で動く固定バージョンの`ws` WebSocketクライアントへ切り替え、圧縮を無効にしました。Node標準WebSocketのloopback自己試験は環境制約の記録用に残します。iPhone上で**Connected and initialized**と、6モデルを返す`model/list`の成功が報告され、App Server通信と初期化を確認できました。最初の推論要求はturn開始前に失敗しました。Codex CLI 0.160.0はiOSで要求された`read-only`ファイル/ネットワークサンドボックスを適用できず、署名済みアプリサンドボックス内の`danger-full-access`か、対応executorを案内しました。approval policyは独立です。所有者の明示承認なしにサンドボックスを広げません。推論、ストリーミング、中断、ファイル承認、再接続は未検証です。
 
 ## 完了ゲート
 

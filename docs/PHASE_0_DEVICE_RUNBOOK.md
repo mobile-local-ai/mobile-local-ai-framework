@@ -93,7 +93,7 @@ Earlier result before the latest diagnosis: `upgradeProbeState: "upgrade-accepte
 
 Root cause identified by the latest device output: the built-in Node/Undici WebSocket fails with `ERR_WEBASSEMBLY_NOT_SUPPORTED` because HTTP/1 parsing requires WebAssembly, which this a-Shell environment does not provide. The diagnostics app now uses the pinned `ws` client (Node core HTTP/TCP; optional native accelerators are not installed) with compression disabled, while keeping the built-in self-test to record this runtime limitation. After pulling, run `npm install` to install the new locked dependency, then launch the diagnostic as above. The App Server connection through `ws` has not yet been tested on iPhone; report whether it reaches **Connected and initialized** and include `bridge/nodeBuiltInWebSocketProbe` for the self-test result.
 
-Latest iPhone result: the `ws` client reached **Connected and initialized**, then `model/list` succeeded with six returned models. The built-in WebSocket self-test still reports the expected missing-WebAssembly limitation; this does not block the `ws` transport. Next, tap **Start inference turn** once with the prefilled harmless prompt. Copy and share the resulting events, including text delta and turn completion/error. Do not include device installation identifiers, account plan details or credentials. Do not test file changes yet.
+Latest iPhone result: the `ws` client reached **Connected and initialized**, then `model/list` succeeded with six returned models. The built-in WebSocket self-test still reports the expected missing-WebAssembly limitation; this does not block the `ws` transport. The first inference attempt failed before a turn began because CLI 0.160.0 cannot enforce the requested `read-only` filesystem/network sandbox on iOS. The CLI error recommends `danger-full-access` within the signed host app sandbox or an executor that provides the requested sandbox; approval policy is independent. Stop here under the current least-privilege setting. Do not switch to `danger-full-access` until the owner explicitly authorizes its broader access. A suitable executor is an alternative if one becomes available. No inference, streaming, interrupt, file edit or reconnect test has passed on iPhone.
 
 ### F. Record the evidence
 
@@ -195,6 +195,8 @@ loopbackの認証付きUIで**Connected and initialized**を待ちます。接�
 今回の出力で根本原因が判明しました。Node標準WebSocket（Undici）はHTTP/1解析にWebAssemblyを必要としますが、a-Shell環境で利用できず`ERR_WEBASSEMBLY_NOT_SUPPORTED`になっています。診断アプリの接続には、WebAssembly非依存でNode標準HTTP/TCPを使う固定バージョンの`ws`クライアントを採用し、圧縮を無効にしました（任意のネイティブ高速化モジュールは導入しません）。標準WebSocketの自己試験は実行環境の制約記録用として残しています。最新版をpullした後、`npm install`でlockfileに固定された依存を導入してから起動してください。`ws`によるApp Server接続はiPhone未検証です。**Connected and initialized**に到達するかと、自己試験イベント`bridge/nodeBuiltInWebSocketProbe`を共有してください。
 
 最新のiPhone実機結果では`ws`クライアントで**Connected and initialized**に到達し、`model/list`から6件のモデルを取得しました。Node標準WebSocketの自己試験がWebAssembly不足で失敗するのは既知の制約であり、`ws`接続には影響していません。次に、初期入力の無害なプロンプトのまま**Start inference turn**を1回押してください。テキスト差分とturn完了/エラーを含むイベントをコピーして共有してください。端末installation ID、アカウントのプラン情報、認証情報は含めないでください。まだファイル変更の検証はしません。
+
+その後の推論開始要求はturn開始前に失敗しました。CLI 0.160.0はiOSで指定された`read-only`のファイル/ネットワークサンドボックスを適用できないと報告しています。エラーは、署名済みhost app sandbox内の`danger-full-access`か、要求したサンドボックスを提供するexecutorを案内しています。approval policyは独立です。現在の最小権限設定のまま一旦停止し、所有者の明示的な承認なしに`danger-full-access`へ変更しないでください。対応executorが利用可能になれば代替手段になります。iPhoneで推論、ストリーミング、中断、ファイル編集、再接続はまだ成功していません。
 
 ### F. 結果の共有
 
