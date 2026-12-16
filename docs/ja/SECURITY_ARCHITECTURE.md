@@ -15,6 +15,8 @@ iOSアプリのコンテナ境界、Codexのファイルシステム／ネット
 - App Server固有の承認応答は、対象CLIが生成したスキーマを確認してから実装します。異なるバージョンの型を流用しません。
 - ファイル操作は許可済みワークスペースに限定し、パストラバーサルとシンボリックリンクを検査します。
 
+所有者からCLI 0.160.0生成型の一部が共有されました。`CommandExecutionRequestApprovalResponse`の`decision`には、`accept`、セッション中の継続許可、ポリシー変更、`decline`、`cancel`があります。`FileChangeRequestApprovalResponse`にも一回限りの許可、セッション中の継続許可、拒否、取消があります。最初の承認UIでは一回限りの`accept`と`decline`/`cancel`だけを提示し、セッション許可やポリシー変更は提示しません。ただし共有された抜粋には`ServerRequest.ts`がなく、正確な要求名とparams/responseの対応は未確認です。また権限要求に必要な`GrantedPermissionProfile`、`RequestPermissionProfile`、`PermissionGrantScope`も未共有のため、権限承認は拒否状態にします。
+
 ## 将来の隔離実験条件
 
 所有者がPhase 0の限定実験を承認する場合も、秘密情報や無関係な個人プロジェクトのない使い捨てワークスペースを使います。GitHub/npmの書き込み資格情報を置かず、単純なテキスト応答から始めます。設定変更の範囲、復元方法、許可する操作を事前に明記します。これはアプリコンテナ内の他ファイルに対するOSレベルの隔離を保証しません。

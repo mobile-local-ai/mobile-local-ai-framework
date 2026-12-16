@@ -31,6 +31,8 @@ Approval messages are server-initiated JSON-RPC requests, distinct from notifica
 
 Generate request and response types from the Codex CLI installed on the target device. The Windows 0.144.6 schema is not evidence for iPhone CLI 0.160.0. No approval is accepted by the current diagnostics UI. The generic JSON-RPC client rejects a server request it has no handler for and supports a bounded timeout; App Server 0.160.0 approval method mappings remain pending review of its generated schema.
 
+The owner supplied these generated CLI 0.160.0 types: `CommandExecutionRequestApprovalResponse` wraps a `decision` whose union includes `accept`, session-wide acceptance, policy amendments, `decline` and `cancel`; `FileChangeRequestApprovalResponse` wraps `accept`, session-wide acceptance, `decline` or `cancel`. A first interactive UI should expose only one-request `accept` and `decline`/`cancel`; it must not grant session-wide acceptance or policy amendments. The supplied excerpt does not include `ServerRequest.ts`, so exact method names and their params/response mapping remain unknown. It also omits the imported `GrantedPermissionProfile`, `RequestPermissionProfile` and `PermissionGrantScope` definitions, so permissions requests remain unsupported and must fail closed.
+
 ## Experimental verification prerequisites
 
 Before any owner-approved `danger-full-access` inference experiment:
