@@ -42,7 +42,9 @@ function enqueue(event) {
 }
 function authorized(req) {
   const origin = req.headers.origin;
-  if (origin !== `http://${host}:${port}`) return false;
+  const trustedOrigin = `http://${host}:${port}`;
+  const originlessRead = req.method === 'GET' && req.url?.startsWith('/api/events') && origin === undefined;
+  if (origin !== trustedOrigin && !originlessRead) return false;
   const supplied = Buffer.from((req.headers.authorization || '').replace(/^Bearer /, ''));
   const expected = Buffer.from(token);
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
@@ -89,7 +91,12 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
     res.end(browserScript); return;
   }
-  if (!authorized(req)) { json(res, 403, { error: 'Forbidden' }); return; }
+  if (!authorized(req)) {
+    const originState = req.headers.origin === undefined ? 'missing' : (req.headers.origin === `http://${host}:${port}` ? 'trusted' : 'untrusted');
+    const credentialState = req.headers.authorization ? 'present' : 'missing';
+    console.error(`Rejected diagnostics request (${req.method} ${req.url}; origin ${originState}; bearer ${credentialState}).`);
+    json(res, 403, { error: 'Forbidden' }); return;
+  }
   if (req.method === 'GET' && req.url.startsWith('/api/events')) {
     const after = Number(new URL(req.url, `http://${host}:${port}`).searchParams.get('after') || 0);
     json(res, 200, events.filter((entry) => entry.id > after)); return;

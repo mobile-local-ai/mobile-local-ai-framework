@@ -33,9 +33,13 @@ test('loopback UI rejects missing credentials and untrusted origins', async (t) 
   const secret = token && JSON.parse(token);
   const deniedNoOrigin = await fetch(`${origin}/api/events`);
   assert.equal(deniedNoOrigin.status, 403);
+  const authenticatedOriginlessRead = await fetch(`${origin}/api/events`, { headers: { authorization: `Bearer ${secret}` } });
+  assert.equal(authenticatedOriginlessRead.status, 200);
   const deniedOrigin = await fetch(`${origin}/api/events`, { headers: { origin: 'http://evil.example', authorization: `Bearer ${secret}` } });
   assert.equal(deniedOrigin.status, 403);
   const deniedToken = await fetch(`${origin}/api/events`, { headers: { origin, authorization: 'Bearer wrong' } });
   assert.equal(deniedToken.status, 403);
+  const deniedOriginlessMutation = await fetch(`${origin}/api/action`, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'start', text: 'Must be rejected' }) });
+  assert.equal(deniedOriginlessMutation.status, 403);
   assert.doesNotMatch(output, /phase0Token|Bearer [A-Za-z0-9_-]+/);
 });

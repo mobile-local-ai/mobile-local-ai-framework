@@ -60,6 +60,8 @@ node -e 'import("./apps/diagnostics/src/server.js").catch(e=>console.log("import
 
 以前の記録では、Codex CLI 0.160.0のスキーマ生成と`npm install`は成功し、`npm run start`は`EBUSY`、App Server前景起動とSafari `/readyz`は無応答、daemon startは不完全なローカルパッケージというエラーでした。新たな実機テストでNodeのeval、逐次echo/Codex子起動、Node WebSocket、内蔵ブラウザからloopback HTTPへの往復を確認しました。現在、実機で分かった実行時制約は子`kill()`が`ENOSYS`になることです。統合ブリッジ/App Serverモードを実装し、起動順をデスクトップのユニットテストで確認しましたが、iPhoneでは未実行です。
 
+iPhoneで統合モードを初回実行すると、診断UIに`Forbidden`が表示され、操作では`App Server is not connected yet`となりました。これはApp Server起動失敗の証拠ではありません。接続イベントを表示する前段の読み取り専用`GET /api/events`が拒否されていました。リクエストヘッダーは取得できていないため、Origin欠落または許可されないOriginが原因というのは有力仮説で、確定原因ではありません。修正後は高エントロピーBearer tokenが正しい場合に限り、Originヘッダーのない当該読み取りGETを許可します。Origin不一致、tokenなし、Originのない状態変更要求は引き続き拒否します。拒否ログにはOriginとBearerヘッダーが欠落/存在/信頼済みかのみを記録し、値やOrigin文字列は記録しません。統合テストで各条件を確認しました。次の実機再試行でブラウザpollingとApp Server接続・初期化を切り分けます。
+
 ## 完了ゲート
 
 Phase 0Bの合格には、実際のiPhoneとインストール済みアプリでApp ServerとローカルUIを到達可能に保つ手段を実証し、実バージョンのプロトコル初期化、認証済みの無害な推論とストリーミング、中断・再接続、セキュリティ境界を確認する必要があります。Desktopと上流Simulatorの結果は実機証拠の代わりになりません。
