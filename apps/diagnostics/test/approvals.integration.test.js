@@ -65,6 +65,8 @@ test('approval UI returns schema-shaped one-shot decisions and rejects unsupport
   socket.send(JSON.stringify({ id: initialize.id, result: { serverInfo: { name: 'mock', version: '0' } } }));
   const modelList = await nextMessage(socket, (message) => message.method === 'model/list');
   socket.send(JSON.stringify({ id: modelList.id, result: { data: [] } }));
+  socket.send(JSON.stringify({ method: 'remoteControl/status/changed', params: { status: 'disabled', installationId: 'mock-private-installation', environmentId: 'mock-private-environment' } }));
+  socket.send(JSON.stringify({ method: 'account/updated', params: { authMode: 'mock-private-auth', planType: 'mock-private-plan' } }));
 
   socket.send(JSON.stringify({ id: 'cmd-1', method: 'item/commandExecution/requestApproval', params: { kind: 'command', command: 'echo approval fixture', cwd: '/workspace', reason: 'Mock test' } }));
   let approvals = [];
@@ -77,6 +79,10 @@ test('approval UI returns schema-shaped one-shot decisions and rejects unsupport
   assert.equal(approvals[0].command, 'echo approval fixture');
   const eventRows = await (await api('/api/events')).json();
   assert.equal(JSON.stringify(eventRows).includes('echo approval fixture'), false, 'approval payload must not enter the diagnostic log');
+  const serializedEvents = JSON.stringify(eventRows);
+  for (const value of ['mock-private-installation', 'mock-private-environment', 'mock-private-auth', 'mock-private-plan']) {
+    assert.equal(serializedEvents.includes(value), false, `diagnostic log must redact ${value}`);
+  }
   const acceptedResponse = nextMessage(socket, (message) => message.id === 'cmd-1');
   assert.equal((await api('/api/approval', { method: 'POST', body: JSON.stringify({ id: 'cmd-1', decision: 'accept' }) })).status, 200);
   assert.deepEqual((await acceptedResponse).result, { decision: 'accept' });

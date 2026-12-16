@@ -51,11 +51,14 @@ test('loopback UI rejects missing credentials and untrusted origins', async (t) 
   assert.equal(deniedApprovalsOrigin.status, 403);
   const deniedOrigin = await fetch(`${origin}/api/events`, { headers: { origin: 'http://evil.example', authorization: `Bearer ${secret}` } });
   assert.equal(deniedOrigin.status, 403);
+  const rejectedQuery = await fetch(`${origin}/api/events?credential=mock-private-query`, { headers: { origin: 'http://evil.example' } });
+  assert.equal(rejectedQuery.status, 403);
   const deniedToken = await fetch(`${origin}/api/events`, { headers: { origin, authorization: 'Bearer wrong' } });
   assert.equal(deniedToken.status, 403);
   const deniedOriginlessMutation = await fetch(`${origin}/api/action`, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' }, body: JSON.stringify({ action: 'start', text: 'Must be rejected' }) });
   assert.equal(deniedOriginlessMutation.status, 403);
   const deniedOriginlessApproval = await fetch(`${origin}/api/approval`, { method: 'POST', headers: { authorization: `Bearer ${secret}`, 'content-type': 'application/json' }, body: JSON.stringify({ id: 1, decision: 'accept' }) });
   assert.equal(deniedOriginlessApproval.status, 403);
+  assert.equal(output.includes('mock-private-query'), false, 'request query values must not be logged');
   assert.doesNotMatch(output, /phase0Token|Bearer [A-Za-z0-9_-]+/);
 });

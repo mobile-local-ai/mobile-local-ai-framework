@@ -97,6 +97,8 @@ Latest iPhone result: the `ws` client reached **Connected and initialized**, the
 
 The diagnostic now includes a schema-limited approval panel. Command requests can be accepted once only when the command and working directory are both present. `writeStdin` and file-change requests are decline-only; unsupported requests are rejected. Desktop mock tests verify the protocol response shapes, but the real iPhone approval UI has not been exercised. After pulling, you may start the diagnostic to check that the UI and connection load; do not press **Start inference turn** while the iOS read-only sandbox error remains unresolved. Do not change sandbox or approval settings as part of this UI check.
 
+The latest owner-provided result still failed at the iOS read-only sandbox check before a turn began. It also included account and installation metadata. Pull the latest revision before collecting or copying diagnostics again: the bridge now redacts common account, credential, device, environment and plan fields, and excludes URL query values from rejected-request logs. Do not repost old diagnostic output containing device/account identifiers.
+
 ### F. Record the evidence
 
 Send the project owner only the redacted command results and installed app/iOS versions. Do not record tokens, account identifiers or full authorization URLs. No inference, approval, interrupt, Safari/PWA reconnect or background lifecycle test has passed on iPhone yet. A Windows pass is not iPhone evidence.
@@ -203,6 +205,8 @@ loopbackの認証付きUIで**Connected and initialized**を待ちます。接�
 ### F. 結果の共有
 
 診断アプリにスキーマで制限した承認パネルを追加しました。コマンド要求はコマンドと作業ディレクトリを表示できる場合に限り、一回だけ許可できます。`writeStdin`とファイル変更要求は拒否のみで、未対応要求も拒否します。プロトコル応答はデスクトップの模擬テストで確認しましたが、iPhone実機の承認UIは未検証です。最新版をpull後、UIと接続表示の確認までは可能です。iOSのread-onlyサンドボックス問題が解消するまでは**Start inference turn**を押さず、UI確認のためにsandbox/approval設定を変更しないでください。
+
+最新の実機出力もturn開始前のread-only sandbox検証で停止しました。貼付内容にはアカウント・installation metadataも含まれていました。診断の再取得やコピーは最新revisionへ更新後に行ってください。ブリッジは一般的なアカウント、認証情報、端末、environment、plan項目をredactし、拒否ログにURL query値を残さないよう変更済みです。識別子を含む古い診断出力は再共有しないでください。
 
 伏せ字にしたコマンド結果とアプリ/iOSのバージョンだけをプロジェクト担当者に共有してください。トークン、アカウント識別子、認証URL全体は記録しないでください。iPhoneでの推論、中断、Safari/PWA再接続、バックグラウンドライフサイクルの成功確認はまだありません。Windowsの成功をiPhoneの証拠として扱いません。
 

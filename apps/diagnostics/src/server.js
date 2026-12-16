@@ -5,6 +5,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import WebSocket from 'ws';
 import { JsonRpcClient } from '@mobile-local-ai/json-rpc';
 import { approvalResponse, presentApprovalRequest } from './approval-policy.js';
+import { sanitizeDiagnosticEvent } from './diagnostic-redaction.js';
 import { startAppServerAfterBrowser } from './runtime-launch.js';
 import { probeTcpPort, probeWebSocketUpgrade } from './transport-probe.js';
 import { probeNativeWebSocket } from './native-websocket-probe.js';
@@ -63,7 +64,7 @@ function startAppServer() {
 if (!openInternalBrowser) startAppServer();
 
 function enqueue(event) {
-  events.push({ id: nextEvent++, event });
+  events.push({ id: nextEvent++, event: sanitizeDiagnosticEvent(event) });
   if (events.length > 500) events.shift();
 }
 function authorized(req) {
@@ -167,6 +168,9 @@ function connectAppServer() {
 setTimeout(startConnection, 500);
 
 const server = createServer(async (req, res) => {
+  let safePath;
+  try { safePath = new URL(req.url || '/', `http://${host}:${port}`).pathname; }
+  catch { json(res, 400, { error: 'Invalid request path' }); return; }
   if (req.method === 'GET' && req.url === '/') {
     const nonce = randomBytes(16).toString('base64');
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'content-security-policy': `default-src 'self'; script-src 'self' 'nonce-${nonce}'; style-src 'self' 'unsafe-inline'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'`, 'x-content-type-options': 'nosniff' });
@@ -180,7 +184,8 @@ const server = createServer(async (req, res) => {
   if (!authorized(req)) {
     const originState = req.headers.origin === undefined ? 'missing' : (req.headers.origin === `http://${host}:${port}` ? 'trusted' : 'untrusted');
     const credentialState = req.headers.authorization ? 'present' : 'missing';
-    console.error(`Rejected diagnostics request (${req.method} ${req.url}; origin ${originState}; bearer ${credentialState}).`);
+    const knownPath = ['/', '/app.js', '/api/events', '/api/approvals', '/api/action', '/api/approval'].includes(safePath);
+    console.error(`Rejected diagnostics request (${req.method} ${knownPath ? safePath : '[unmatched path]'}; origin ${originState}; bearer ${credentialState}).`);
     json(res, 403, { error: 'Forbidden' }); return;
   }
   const requestUrl = new URL(req.url, `http://${host}:${port}`);
