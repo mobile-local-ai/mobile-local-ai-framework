@@ -89,6 +89,8 @@ Latest device result: `appServerState: "spawned"`, `tcpPortState: "open"`, and r
 
 Use **Copy diagnostics** to copy the displayed connection status and event log. If clipboard permission/API is unavailable in the installed browser, the UI exposes a selectable text box for manual copy. The copied data excludes the browser session credential; review the event content before sharing it.
 
+Latest device result: `upgradeProbeState: "upgrade-accepted"`. The server accepts the Origin-less RFC 6455 upgrade, but the Node WebSocket client still fails before initialization. Pull the latest changes and repeat the combined command; record `webSocketErrorName`, `webSocketErrorMessage`, and `bridge/disconnected` `closeCode` / `wasClean` if present. These fields are bounded and omit response headers and bodies. This distinguishes a client handshake error from a disconnect after a successful upgrade.
+
 ### F. Record the evidence
 
 Send the project owner only the redacted command results and installed app/iOS versions. Do not record tokens, account identifiers or full authorization URLs. No inference, approval, interrupt, Safari/PWA reconnect or background lifecycle test has passed on iPhone yet. A Windows pass is not iPhone evidence.
@@ -183,6 +185,8 @@ loopbackの認証付きUIで**Connected and initialized**を待ちます。接�
 最新の実機結果は`appServerState: "spawned"`、`tcpPortState: "open"`、WebSocket失敗の繰り返しです。これは子プロセス起動とTCP到達性のみを確認した状態です。最新版を取得し、同じ統合コマンドを再実行してください。最初のWebSocket失敗時に、Originヘッダーを付けない生のWebSocket Upgrade診断を一度実行します。UIに表示される`upgradeProbeState`（例：`upgrade-accepted`、`http:403`、`http:400`、`timeout`）を記録してください。応答ヘッダーや本文は記録しません。その後は従来どおりa-Shellを強制終了してください。上流App Server資料には`/healthz`・`/readyz`がHTTP確認用であり、Origin付きWebSocket要求を拒否するとありますが、インストール済みCLI 0.160.0と異なる可能性があります。原因の判断には実機のUpgrade結果が必要です。
 
 **Copy diagnostics**を押すと、接続状態と表示中のイベントログをコピーします。利用中のブラウザでクリップボードAPI/許可が利用できない場合は、手動コピー用の選択可能なテキスト欄を表示します。ブラウザーセッション認証情報はコピー対象外ですが、共有前にイベント内容を確認してください。
+
+最新の実機結果は`upgradeProbeState: "upgrade-accepted"`です。サーバーはOriginなしのRFC 6455 Upgradeを受理しますが、Node WebSocketクライアントは初期化前に失敗しています。最新版を取得して統合コマンドを再実行し、表示されていれば`webSocketErrorName`、`webSocketErrorMessage`、`bridge/disconnected`の`closeCode`・`wasClean`を記録してください。これらは長さを制限しており、応答ヘッダーや本文を含めません。これによりUpgrade前のクライアントエラーかUpgrade後の切断かを区別します。
 
 ### F. 結果の共有
 

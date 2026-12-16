@@ -93,7 +93,7 @@ function startConnection() {
       } catch (error) { enqueue({ method: 'bridge/modelListError', params: { message: error.message } }); }
     } catch (error) { enqueue({ method: 'bridge/error', params: { message: error.message } }); }
   });
-  socket.addEventListener('close', () => { enqueue({ method: 'bridge/disconnected', params: {} }); client = undefined; if (!shuttingDown) setTimeout(startConnection, 1500); });
+  socket.addEventListener('close', (event) => { enqueue({ method: 'bridge/disconnected', params: { closeCode: event.code, wasClean: event.wasClean } }); client = undefined; if (!shuttingDown) setTimeout(startConnection, 1500); });
   socket.addEventListener('error', async (event) => {
     let tcpPortState = 'probe-error';
     try { tcpPortState = await probeTcpPort(host, appServerPort); } catch {}
@@ -103,7 +103,9 @@ function startConnection() {
       catch { upgradeProbeState = 'probe-error'; }
     }
     const code = typeof event.error?.code === 'string' ? event.error.code : undefined;
-    enqueue({ method: 'bridge/error', params: { message: 'WebSocket connection failed', appServerState, tcpPortState, upgradeProbeState, ...(code ? { webSocketErrorCode: code } : {}) } });
+    const errorName = typeof event.error?.name === 'string' ? event.error.name.slice(0, 80) : undefined;
+    const errorMessage = typeof event.error?.message === 'string' ? event.error.message.slice(0, 160) : undefined;
+    enqueue({ method: 'bridge/error', params: { message: 'WebSocket connection failed', appServerState, tcpPortState, upgradeProbeState, ...(code ? { webSocketErrorCode: code } : {}), ...(errorName ? { webSocketErrorName: errorName } : {}), ...(errorMessage ? { webSocketErrorMessage: errorMessage } : {}) } });
   });
 }
 setTimeout(startConnection, 500);
