@@ -62,6 +62,8 @@ node -e 'import("./apps/diagnostics/src/server.js").catch(e=>console.log("import
 
 iPhoneで統合モードを初回実行すると、診断UIに`Forbidden`が表示され、操作では`App Server is not connected yet`となりました。これはApp Server起動失敗の証拠ではありません。接続イベントを表示する前段の読み取り専用`GET /api/events`が拒否されていました。リクエストヘッダーは取得できていないため、Origin欠落または許可されないOriginが原因というのは有力仮説で、確定原因ではありません。修正後は高エントロピーBearer tokenが正しい場合に限り、Originヘッダーのない当該読み取りGETを許可します。Origin不一致、tokenなし、Originのない状態変更要求は引き続き拒否します。拒否ログにはOriginとBearerヘッダーが欠落/存在/信頼済みかのみを記録し、値やOrigin文字列は記録しません。統合テストで各条件を確認しました。次の実機再試行でブラウザpollingとApp Server接続・初期化を切り分けます。
 
+次の実機試行ではUIが表示され、`WebSocket connection failed`と`Disconnected; reconnecting`が繰り返されました。a-Shellのログにはinternalbrowser終了とApp Server起動開始が出ており、spawnエラーやプロセス終了ログはありませんでした。ただし、これだけではApp ServerがWebSocketポートを待ち受けた証拠になりません。ブリッジはApp Server子プロセスの状態と、WebSocketエラー時の4174番TCP到達性をUIイベントに記録するようにしました。`tcpPortState: "open"`はTCP待受あり・WebSocket側要調査、`ECONNREFUSED`は待受に到達できない状態です。`appServerState`でspawnエラーや終了コードを確認できます。CLI出力や認証情報は記録しません。このTCP診断はアプリケーションデータを送信せず、接続後すぐ閉じます。
+
 ## 完了ゲート
 
 Phase 0Bの合格には、実際のiPhoneとインストール済みアプリでApp ServerとローカルUIを到達可能に保つ手段を実証し、実バージョンのプロトコル初期化、認証済みの無害な推論とストリーミング、中断・再接続、セキュリティ境界を確認する必要があります。Desktopと上流Simulatorの結果は実機証拠の代わりになりません。

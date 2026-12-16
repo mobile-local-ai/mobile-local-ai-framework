@@ -83,6 +83,8 @@ The mode serves the authenticated UI on loopback, opens `internalbrowser`, then 
 
 The first combined iPhone attempt showed `Forbidden` during event polling. The request headers were not captured, so a missing or unaccepted `Origin` is the leading hypothesis, not a confirmed cause. The bridge now allows only authenticated `GET /api/events` requests without an Origin; it still rejects a missing/wrong bearer token, any untrusted Origin and all originless state-changing requests. Rejection logs disclose only whether Origin and bearer headers are missing/present/trusted; their values are never logged. Pull the latest commit before re-running.
 
+The next run displayed repeated WebSocket failure/disconnect events, but terminal output had no spawn error or process-exit line. The latest diagnostic also reports `bridge/appServerState` (`spawned`, `error:CODE` or `exited:CODE`) and adds `tcpPortState` to `bridge/error`. `open` means TCP accepts a connection but the WebSocket step still fails; `ECONNREFUSED` means the port is not listening; an `error:CODE`/`exited:CODE` state identifies child startup failure or exit. The TCP probe sends no application data. Record the event lines from the UI before quitting a-Shell.
+
 ### F. Record the evidence
 
 Send the project owner only the redacted command results and installed app/iOS versions. Do not record tokens, account identifiers or full authorization URLs. No inference, approval, interrupt, Safari/PWA reconnect or background lifecycle test has passed on iPhone yet. A Windows pass is not iPhone evidence.
@@ -171,6 +173,8 @@ node -e 'import("./apps/diagnostics/src/server.js").catch(e=>console.log("import
 loopbackの認証付きUIで**Connected and initialized**を待ちます。接続したら、無害な推論を1回だけ実行し、ストリーミングイベントと最終状態を記録してください。ファイル/シェル操作は行いません。30秒以内に接続できない場合、画面のエラーを記録します。App Server子プロセスは`p.kill()`で停止できないため、結果記録後（または30秒経過後）にiOSのアプリスイッチャーからa-Shellを上へスワイプして終了します。再度a-Shellを開いてください。この強制終了は読み取り専用のPhase 0実験に限定します。
 
 初回実機テストではイベントpollingで`Forbidden`となりました。リクエストヘッダーは記録していないため、Originヘッダー欠落または許可されないOriginが有力な仮説で、確定原因ではありません。最新修正ではBearer認証済みの`GET /api/events`のみOriginなしを許可し、誤ったOrigin/認証情報や、Originなしの状態変更要求は引き続き拒否します。拒否ログにはOrigin/Bearerの状態だけを出し、値は記録しません。再実行前に最新版を`lg2 pull origin`してください。
+
+次の試行ではWebSocket失敗/切断が繰り返されましたが、端末出力にspawnエラーやプロセス終了はありませんでした。最新診断は`bridge/appServerState`（`spawned`、`error:CODE`、`exited:CODE`）と、`bridge/error`内の`tcpPortState`も表示します。`open`ならTCP待受はありますがWebSocket段階の問題、`ECONNREFUSED`ならポート未待受、`error:CODE`/`exited:CODE`なら子プロセス起動失敗/終了を示します。TCP診断はアプリケーションデータを送りません。a-Shell終了前にUIイベント行を記録してください。
 
 ### F. 結果の共有
 

@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { JsonRpcClient } from '@mobile-local-ai/json-rpc';
 import { startAppServerAfterBrowser } from './runtime-launch.js';
+import { probeTcpPort } from './transport-probe.js';
 
 const host = '127.0.0.1';
 const port = Number(process.env.PORT || 4173);
@@ -17,12 +18,15 @@ let threadId;
 let turnId;
 let availableModel;
 let shuttingDown = false;
+let appServerState = 'not-started';
 
 const appServerExternal = process.env.APP_SERVER_EXTERNAL === '1';
 const openInternalBrowser = process.env.APP_SERVER_OPEN_INTERNAL_BROWSER === '1';
 let appServer;
 function startAppServer() {
   if (appServerExternal) {
+    appServerState = 'external';
+    enqueue({ method: 'bridge/appServerState', params: { state: appServerState } });
     console.log('Using externally managed Codex App Server on loopback.');
     return;
   }
@@ -30,9 +34,22 @@ function startAppServer() {
   const appServerArgs = process.platform === 'win32'
     ? ['/d', '/s', '/c', `codex.cmd app-server --listen ws://${host}:${appServerPort}`]
     : ['app-server', '--listen', `ws://${host}:${appServerPort}`];
+  appServerState = 'starting';
   appServer = spawn(appServerCommand, appServerArgs, { stdio: 'ignore', windowsHide: true });
-  appServer.on('error', (error) => console.error(`Could not start Codex App Server (${error.code || 'error'}). Check CODEX_BIN and CLI installation.`));
-  appServer.on('exit', (code) => console.error(`Codex App Server exited (${code ?? 'signal'}).`));
+  appServer.on('spawn', () => {
+    appServerState = 'spawned';
+    enqueue({ method: 'bridge/appServerState', params: { state: appServerState } });
+  });
+  appServer.on('error', (error) => {
+    appServerState = `error:${error.code || 'unknown'}`;
+    enqueue({ method: 'bridge/appServerState', params: { state: appServerState } });
+    console.error(`Could not start Codex App Server (${error.code || 'error'}). Check CODEX_BIN and CLI installation.`);
+  });
+  appServer.on('exit', (code) => {
+    appServerState = `exited:${code ?? 'signal'}`;
+    enqueue({ method: 'bridge/appServerState', params: { state: appServerState } });
+    console.error(`Codex App Server exited (${code ?? 'signal'}).`);
+  });
 }
 if (!openInternalBrowser) startAppServer();
 
@@ -76,7 +93,12 @@ function startConnection() {
     } catch (error) { enqueue({ method: 'bridge/error', params: { message: error.message } }); }
   });
   socket.addEventListener('close', () => { enqueue({ method: 'bridge/disconnected', params: {} }); client = undefined; if (!shuttingDown) setTimeout(startConnection, 1500); });
-  socket.addEventListener('error', () => enqueue({ method: 'bridge/error', params: { message: 'WebSocket connection failed' } }));
+  socket.addEventListener('error', async (event) => {
+    let tcpPortState = 'probe-error';
+    try { tcpPortState = await probeTcpPort(host, appServerPort); } catch {}
+    const code = typeof event.error?.code === 'string' ? event.error.code : undefined;
+    enqueue({ method: 'bridge/error', params: { message: 'WebSocket connection failed', appServerState, tcpPortState, ...(code ? { webSocketErrorCode: code } : {}) } });
+  });
 }
 setTimeout(startConnection, 500);
 
