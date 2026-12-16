@@ -29,13 +29,13 @@ Previously reported versions: Codex CLI 0.160.0, Node v26.12.1, npm 11.20.0, Pyt
 Run the echo baseline first:
 
 ```sh
-node -e 'const {spawn}=require("node:child_process"); const p=spawn("echo",["hello"]); p.stdout.on("data",d=>console.log(d.toString())); p.on("error",e=>console.error("spawn error",e.code)); p.on("close",c=>console.log("exit",c));'
+node -e 'const {spawn}=require("child_process"); const p=spawn("echo",["hello"]); p.stdout.on("data",d=>console.log(d.toString())); p.on("error",e=>console.error("spawn error",e.code)); p.on("close",c=>console.log("exit",c));'
 ```
 
 Then run Codex version lookup:
 
 ```sh
-node -e 'const {spawn}=require("node:child_process"); const p=spawn("codex",["--version"]); p.stdout.on("data",d=>console.log(d.toString())); p.stderr.on("data",d=>console.error(d.toString())); p.on("error",e=>console.error("spawn error",e.code)); p.on("close",c=>console.log("exit",c));'
+node -e 'const {spawn}=require("child_process"); const p=spawn("codex",["--version"]); p.stdout.on("data",d=>console.log(d.toString())); p.stderr.on("data",d=>console.error(d.toString())); p.on("error",e=>console.error("spawn error",e.code)); p.on("close",c=>console.log("exit",c));'
 ```
 
 Record each output, spawn error code, exit code and whether the prompt returned. These separate simple command dispatch from Codex startup; they do not test App Server. Current upstream describes one a-Shell child command at a time and an `EBUSY` response for another concurrent child. Stop on unexpected behavior; do not repeatedly launch processes.
@@ -68,7 +68,20 @@ codex app-server --listen ws://127.0.0.1:4174
 
 Record all output and prompt behavior. A silent command is not evidence that a listener is ready. Stop with Ctrl+C. Previous attempt: Safari `http://127.0.0.1:4174/readyz` did not respond. That URL is not a validated App Server health endpoint and its failure does not identify whether startup or browser transport failed. Do not use `codex app-server daemon start`: the installed package reported it was incomplete. Do not attempt shell background syntax as a workaround.
 
-### E. Record the evidence
+### E. Combined browser, bridge and App Server experiment
+
+The internal-browser-to-Node loopback request now returned `status: ok` on the iPhone. The owner also confirmed `node -e` can spawn `echo` and `codex --version`, and `typeof WebSocket` is `function`. However, `ChildProcess.kill()` on a `sleep 3` child threw `ENOSYS`; it exited naturally after about 3015 ms. Therefore Node cannot be assumed to stop a long-running Codex child.
+
+To test the opt-in combined mode, set the environment and import the server directly. Do not use `npm run start`; its extra Node command layer previously caused `EBUSY`.
+
+```sh
+export APP_SERVER_OPEN_INTERNAL_BROWSER=1
+node -e 'import("./apps/diagnostics/src/server.js").catch(e=>console.log("import error:",e.code,e.message))'
+```
+
+The mode serves the authenticated UI on loopback, opens `internalbrowser`, then spawns App Server after the browser command exits. Wait up to 30 seconds for **Connected and initialized**. If it connects, run one harmless inference and record streamed events plus the final status. Do not try file or shell actions. The Node bridge cannot stop a long-running App Server child with `p.kill()` on this device. After recording results (or if the server does not connect within 30 seconds), force-quit a-Shell from the iOS app switcher to stop the app and its commands. Reopen a-Shell afterward. This abrupt shutdown is limited to this disposable, read-only Phase 0 check.
+
+### F. Record the evidence
 
 Send the project owner only the redacted command results and installed app/iOS versions. Do not record tokens, account identifiers or full authorization URLs. No inference, approval, interrupt, Safari/PWA reconnect or background lifecycle test has passed on iPhone yet. A Windows pass is not iPhone evidence.
 
@@ -103,13 +116,13 @@ relay --help
 先にechoの基準テストを実行します。
 
 ```sh
-node -e 'const {spawn}=require("node:child_process"); const p=spawn("echo",["hello"]); p.stdout.on("data",d=>console.log(d.toString())); p.on("error",e=>console.error("spawn error",e.code)); p.on("close",c=>console.log("exit",c));'
+node -e 'const {spawn}=require("child_process"); const p=spawn("echo",["hello"]); p.stdout.on("data",d=>console.log(d.toString())); p.on("error",e=>console.error("spawn error",e.code)); p.on("close",c=>console.log("exit",c));'
 ```
 
 続けてCodexのバージョン取得を実行します。
 
 ```sh
-node -e 'const {spawn}=require("node:child_process"); const p=spawn("codex",["--version"]); p.stdout.on("data",d=>console.log(d.toString())); p.stderr.on("data",d=>console.error(d.toString())); p.on("error",e=>console.error("spawn error",e.code)); p.on("close",c=>console.log("exit",c));'
+node -e 'const {spawn}=require("child_process"); const p=spawn("codex",["--version"]); p.stdout.on("data",d=>console.log(d.toString())); p.stderr.on("data",d=>console.error(d.toString())); p.on("error",e=>console.error("spawn error",e.code)); p.on("close",c=>console.log("exit",c));'
 ```
 
 出力、spawnエラーコード、終了コード、プロンプト復帰の有無をそれぞれ記録します。これらは簡単なコマンド実行とCodex起動を切り分けるテストで、App Serverのテストではありません。現在の上流資料によると、a-Shellでは子コマンドを同時に1つだけ実行でき、同時起動で`EBUSY`となることがあります。想定外の挙動があれば繰り返し起動せず、結果を記録してください。
@@ -122,7 +135,7 @@ node -e 'const {spawn}=require("node:child_process"); const p=spawn("codex",["--
 node -e 'import("./apps/diagnostics/src/internal-browser-probe.js").catch(e=>console.log("import error:",e.code,e.message))'
 ```
 
-この診断はloopbackだけで待ち受け、静的ページと`/readyz`を提供してから`internalbrowser`を起動します。認証情報を含まず、ファイル操作やシェルAPIもありません。初回の実機実行では、`internalbrowser`がすぐ終了したため診断サーバーも停止し、空白ページになりました。修正版は子コマンド終了後も待受を継続します。ページが表示されるか、`/readyz`が`status: ok`かを確認し、スワイプでターミナルへ戻ってCtrl+Cで停止してください。修正版はまだ実機未確認です。`EBUSY`や`ENOENT`を含むspawnエラーも記録してください。
+この診断はloopbackだけで待ち受け、静的ページと`/readyz`を提供してから`internalbrowser`を起動します。認証情報を含まず、ファイル操作やシェルAPIもありません。初回は`internalbrowser`がすぐ終了したため診断サーバーも停止し、空白ページになりました。修正後、実機の内蔵ブラウザから`/readyz`を開き、`{"status":"ok","host":"127.0.0.1","port":4175,"runtime":"node-internalbrowser-probe"}`を確認しました。loopback HTTP往復は実機で確認済みです。
 
 ### D. 上記テスト後にApp Serverを再確認
 
@@ -140,9 +153,22 @@ codex app-server generate-json-schema --out .phase0/schema-0.160.0
 codex app-server --listen ws://127.0.0.1:4174
 ```
 
-表示内容とプロンプトの状態を記録してください。無出力でも待受成功とは限りません。Ctrl+Cで停止します。前回はSafariで`http://127.0.0.1:4174/readyz`が応答しませんでした。このURLはApp Serverで検証済みのhealth endpointではなく、この失敗だけでは起動とブラウザ通信のどちらが原因か判断できません。インストール済みCLIは不完全パッケージというエラーを返すため、`codex app-server daemon start`は実行しないでください。シェルのバックグラウンド構文も回避策として使わないでください。
+表示内容とプロンプトの状態を記録してください。無出力でも待受成功とは限りません。前回はSafariで`http://127.0.0.1:4174/readyz`が応答しませんでした。このURLはApp Serverで検証済みのhealth endpointではなく、この失敗だけでは起動とブラウザ通信のどちらが原因か判断できません。インストール済みCLIは不完全パッケージというエラーを返すため、`codex app-server daemon start`は実行しないでください。シェルのバックグラウンド構文も回避策として使わないでください。
 
-### E. 結果の共有
+### E. ブラウザ・ブリッジ・App Serverの統合テスト
+
+実機の内蔵ブラウザからNode loopbackへの通信は`status: ok`でした。また、`node -e`から`echo`と`codex --version`をspawnでき、両方終了コード0でした。`typeof WebSocket`は`function`です。一方、`sleep 3`の子に対する`ChildProcess.kill()`は`ENOSYS`となり、子は約3015 ms後に自然終了しました。Nodeから長時間のCodex子プロセスを終了できるとは仮定できません。
+
+任意の統合モードを起動するには、次を実行します。余分なNodeコマンド層で`EBUSY`になるのを避けるため、`npm run start`は使わず直接Nodeから読み込みます。
+
+```sh
+export APP_SERVER_OPEN_INTERNAL_BROWSER=1
+node -e 'import("./apps/diagnostics/src/server.js").catch(e=>console.log("import error:",e.code,e.message))'
+```
+
+loopbackの認証付きUIで**Connected and initialized**を待ちます。接続したら、無害な推論を1回だけ実行し、ストリーミングイベントと最終状態を記録してください。ファイル/シェル操作は行いません。30秒以内に接続できない場合、画面のエラーを記録します。App Server子プロセスは`p.kill()`で停止できないため、結果記録後（または30秒経過後）にiOSのアプリスイッチャーからa-Shellを上へスワイプして終了します。再度a-Shellを開いてください。この強制終了は読み取り専用のPhase 0実験に限定します。
+
+### F. 結果の共有
 
 伏せ字にしたコマンド結果とアプリ/iOSのバージョンだけをプロジェクト担当者に共有してください。トークン、アカウント識別子、認証URL全体は記録しないでください。iPhoneでの推論、承認、中断、Safari/PWA再接続、バックグラウンドライフサイクルの成功確認はまだありません。Windowsの成功をiPhoneの証拠として扱いません。
 

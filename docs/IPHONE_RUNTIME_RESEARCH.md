@@ -28,24 +28,37 @@ Run from the repository root in a-Shell using `-e` dynamic import. The installed
 node -e 'import("./apps/diagnostics/src/internal-browser-probe.js").catch(e=>console.log("import error:",e.code,e.message))'
 ```
 
-Observed on the owner's iPhone: dynamic import started the probe, `internalbrowser` opened a blank WebView, and its command returned exit status 0 immediately. The first probe version then closed its HTTP server on that child exit; that was a diagnostic lifecycle bug. The probe now keeps serving until the user swipes back and presses Ctrl+C. This correction has not yet been re-tested on device. Pass requires the in-app page to render and `/readyz` to return JSON status `ok`, with prompt and shutdown behavior recorded. The candidate does not launch Codex App Server.
+Observed on the owner's iPhone: dynamic import started the probe, `internalbrowser` opened a blank WebView, and its command returned exit status 0 immediately. The first probe version then closed its HTTP server on that child exit; that was a diagnostic lifecycle bug. After correcting it, the owner loaded `/readyz` in internalbrowser and received `{"status":"ok","host":"127.0.0.1","port":4175,"runtime":"node-internalbrowser-probe"}`. The internal-browser-to-loopback-HTTP round trip is now confirmed on this device. The candidate does not launch Codex App Server.
+
+The owner also confirmed `node -e` can spawn `echo` and `codex --version` (both exit 0), and `typeof WebSocket` is `function`. A `sleep 3` child test showed `ChildProcess.kill()` throws `ENOSYS`; the child exited naturally after about 3015 ms. Do not assume Node can terminate a long-running a-Shell child. If testing the opt-in combined diagnostic below, wait for the harmless turn to complete, then quit a-Shell from the iOS app switcher to stop both local processes. Do not attempt destructive or filesystem actions.
+
+### Combined internal-browser and App Server diagnostic
+
+`apps/diagnostics/src/server.js` now has an opt-in `APP_SERVER_OPEN_INTERNAL_BROWSER=1` mode. It starts the authenticated loopback UI, opens `internalbrowser`, then starts App Server only after the browser command returns. This ordering avoids running two `child_process` commands simultaneously. It does not solve child termination: on this device `ChildProcess.kill()` returns `ENOSYS`. After test results are recorded, force-quit a-Shell from the iOS app switcher; expect this to stop the running Node and Codex commands. This is a controlled Phase 0 experiment, not a production lifecycle design.
+
+```sh
+export APP_SERVER_OPEN_INTERNAL_BROWSER=1
+node -e 'import("./apps/diagnostics/src/server.js").catch(e=>console.log("import error:",e.code,e.message))'
+```
+
+Expected page: **Phase 0 diagnostics**. Wait for **Connected and initialized**, then start one harmless inference and record streamed events and final status. Do not start file or shell actions. If App Server does not connect within 30 seconds, record the UI/server output, then force-quit a-Shell. `npm run start` is not the device command: its extra Node command layer previously caused `EBUSY` when the bridge tried to spawn Codex.
 
 ## Device experiment matrix
 
 | Experiment | Command/action | Separate observations |
 | --- | --- | --- |
 | Versions/catalogue | `codex --version`, `node --version`, `npm --version`, `python3 --version`, `help -l`, `uname -a` | iOS version from Settings; full or mini app name/version from Settings/App Store. Avoid account or device identifiers. |
-| Child dispatch baseline | `node -e 'const {spawn}=require("node:child_process"); const p=spawn("echo",["hello"]); p.stdout.on("data",d=>console.log(d.toString())); p.on("error",e=>console.error(e.code)); p.on("close",c=>console.log("exit",c));'` | Output, `error` code, exit code, whether prompt returns. |
+| Child dispatch baseline | `node -e 'const {spawn}=require("child_process"); const p=spawn("echo",["hello"]); p.stdout.on("data",d=>console.log(d.toString())); p.on("error",e=>console.error(e.code)); p.on("close",c=>console.log("exit",c));'` | Output, `error` code, exit code, whether prompt returns. |
 | Codex child dispatch | Same script with `spawn("codex",["--version"])`; attach stdout and stderr handlers. | Distinguish command lookup, EBUSY and Codex runtime errors. |
-| Internal browser | Run the probe above; inspect page; swipe back. | Listener response, page load, prompt return, Ctrl+C behavior. |
+| Internal browser | Run the probe above; inspect page; swipe back. | Listener response, page load, prompt return, shutdown behavior. |
 | Candidate commands | `internalbrowser --help`, `herdr --help`, `relay --help` individually | Missing commands are useful evidence; do not infer support from current upstream master. |
-| App Server | `codex app-server --listen ws://127.0.0.1:4174` | Record process output and prompt; do not treat a silent foreground as a ready listener. Stop with Ctrl+C. |
+| App Server UI integration | Use the combined mode described above. | Initialization, harmless inference, streaming and final status; stop a-Shell from the iOS app switcher because child `kill()` returned `ENOSYS`. |
 
-Do not run concurrent server experiments until the single-process probe is understood. Keep listeners on loopback. Never use `codex exec`, disable authentication/origin checks, expose a LAN listener, or send a secret in a URL. For any future App Server UI test, use the generated schema for the exact CLI version and record initialization, inference, streaming, interrupt and reconnect independently.
+Keep listeners on loopback. Never use `codex exec`, disable authentication/origin checks, expose a LAN listener, or send a secret in a URL. Use the generated schema for the exact CLI version and record initialization, inference, streaming, interrupt and reconnect independently.
 
 ## Current result
 
-Previously reported iPhone findings remain: Codex CLI 0.160.0 schema generation and `npm install` succeeded; bridge launch attempting to spawn Codex failed with `EBUSY`; App Server foreground plus Safari `/readyz` produced no response; daemon start reported an incomplete local package. These observations do not distinguish listener startup, app suspension or browser transport. No new device run has yet been reported for the candidate matrix above.
+Earlier iPhone findings remain in the history: Codex CLI 0.160.0 schema generation and `npm install` succeeded; `npm run start` failed with `EBUSY`; App Server foreground plus Safari `/readyz` produced no response; daemon start reported an incomplete local package. New experiments now confirm Node eval, sequential echo/Codex child dispatch, Node WebSocket availability, and the internalbrowser-to-loopback HTTP round trip. The only current runtime blocker established by an isolated experiment is that child `kill()` returns `ENOSYS`. The combined bridge/App Server mode is implemented and its startup ordering has desktop unit coverage, but it has not yet been exercised on iPhone.
 
 ## Gate
 

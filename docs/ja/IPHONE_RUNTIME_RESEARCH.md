@@ -28,24 +28,37 @@ a-Shellでリポジトリルートから`-e`動的importで実行します。実
 node -e 'import("./apps/diagnostics/src/internal-browser-probe.js").catch(e=>console.log("import error:",e.code,e.message))'
 ```
 
-利用者のiPhoneでは、動的importが診断を開始し、`internalbrowser`は空白のWebViewを開いて終了コード0ですぐに戻りました。最初の診断実装は子コマンド終了を受けてHTTPサーバーを停止していました。この診断側のライフサイクル不具合を修正し、スワイプでターミナルへ戻ってCtrl+Cを押すまで待受を維持するようにしました。実機での修正版は未確認です。合格条件は内蔵ブラウザでページが表示され、`/readyz`が`ok`を返すことです。プロンプトと停止挙動も記録します。この診断はCodex App Serverを起動しません。
+利用者のiPhoneでは、動的importが診断を開始し、`internalbrowser`は空白のWebViewを開いて終了コード0ですぐに戻りました。最初の診断実装は子コマンド終了を受けてHTTPサーバーを停止していました。この不具合を直した後、内蔵ブラウザで`/readyz`を表示し、`{"status":"ok","host":"127.0.0.1","port":4175,"runtime":"node-internalbrowser-probe"}`を確認できました。内蔵ブラウザとloopback HTTPの実機往復は確認済みです。この診断はCodex App Serverを起動しません。
+
+利用者の実機ではNode `child_process`から`echo`と`codex --version`を起動でき（両方終了コード0）、`typeof WebSocket`は`function`でした。一方、`sleep 3`子プロセスへの`ChildProcess.kill()`は`ENOSYS`を投げ、子プロセスは約3015 ms後に自然終了しました。a-Shellの子プロセスをNodeから終了できると仮定しないでください。以下の統合診断では、無害なturn完了後にiOSのアプリスイッチャーからa-Shellを終了し、ローカルのNode/Codexプロセスを停止します。ファイル操作や破壊的な操作は行いません。
+
+### 内蔵ブラウザとApp Serverの統合診断
+
+`apps/diagnostics/src/server.js`に、`APP_SERVER_OPEN_INTERNAL_BROWSER=1`の任意モードを追加しました。認証付きloopback UIを起動し、`internalbrowser`を開き、そのコマンドが戻った後にApp Serverを起動します。`child_process`を2つ同時に起動しない順序です。子プロセス停止問題は解決していません。この端末では`ChildProcess.kill()`が`ENOSYS`となるため、結果記録後はiOSアプリスイッチャーからa-Shellを強制終了してください。これはPhase 0実験用で、本番のライフサイクル設計ではありません。
+
+```sh
+export APP_SERVER_OPEN_INTERNAL_BROWSER=1
+node -e 'import("./apps/diagnostics/src/server.js").catch(e=>console.log("import error:",e.code,e.message))'
+```
+
+表示された**Phase 0 diagnostics**で、**Connected and initialized**を待ち、無害な推論を1回だけ開始します。ストリーミングと終了状態を記録し、ファイル/シェル操作は実施しないでください。30秒以内に接続しない場合はUI/serverのログを記録してからa-Shellを強制終了します。従来の`npm run start`は余分なNodeコマンド層があり、bridgeからCodexをspawnすると`EBUSY`になったため、実機コマンドには使用しません。
 
 ## 実機テスト項目
 
 | テスト | コマンド・操作 | 個別に記録する内容 |
 | --- | --- | --- |
 | バージョンとコマンド一覧 | `codex --version`、`node --version`、`npm --version`、`python3 --version`、`help -l`、`uname -a` | 設定アプリのiOS版、設定/App Storeに表示されるa-Shell通常版/miniと版。アカウント・端末識別情報は記録しない。 |
-| 子コマンド基準 | `node -e 'const {spawn}=require("node:child_process"); const p=spawn("echo",["hello"]); p.stdout.on("data",d=>console.log(d.toString())); p.on("error",e=>console.error(e.code)); p.on("close",c=>console.log("exit",c));'` | 出力、エラーコード、終了コード、プロンプト復帰の有無。 |
+| 子コマンド基準 | `node -e 'const {spawn}=require("child_process"); const p=spawn("echo",["hello"]); p.stdout.on("data",d=>console.log(d.toString())); p.on("error",e=>console.error(e.code)); p.on("close",c=>console.log("exit",c));'` | 出力、エラーコード、終了コード、プロンプト復帰の有無。 |
 | Codex子起動 | 同じスクリプトで`spawn("codex",["--version"])`。stdout/stderr両方を記録。 | コマンド検索、EBUSY、Codex固有エラーを区別。 |
-| 内蔵ブラウザ | 上記診断を実行してページを確認し、スワイプで戻る。 | 待受応答、ページ表示、プロンプト復帰、Ctrl+C動作。 |
+| 内蔵ブラウザ | 上記診断を実行してページを確認し、スワイプで戻る。 | 待受応答、ページ表示、プロンプト復帰、停止挙動。 |
 | 候補コマンド | `internalbrowser --help`、`herdr --help`、`relay --help`を個別に実行。 | コマンドが無い場合も有用な結果。上流masterから対応済みと推定しない。 |
-| App Server | `codex app-server --listen ws://127.0.0.1:4174` | プロセス出力とプロンプト状態を記録。無出力だけでは待受成功と見なさない。Ctrl+Cで停止。 |
+| App Server UI統合 | 上記の統合モードを実行。 | 初期化、無害な推論、ストリーミング、終了状態。子`kill()`が`ENOSYS`のためiOSアプリスイッチャーからa-Shellを終了。 |
 
-各候補を個別に理解するまでは複数サーバーを同時起動しないでください。待受はloopbackに限定します。`codex exec`への置換、認証/Origin検証の無効化、LAN待受、URLへの秘密情報埋め込みは禁止です。今後App ServerをUI接続する場合は、CLI版ごとの生成スキーマを使用し、初期化、推論、ストリーミング、中断、再接続を分けて記録します。
+待受はloopbackに限定します。`codex exec`への置換、認証/Origin検証の無効化、LAN待受、URLへの秘密情報埋め込みは禁止です。CLI版ごとの生成スキーマを使い、初期化、推論、ストリーミング、中断、再接続を分けて記録します。
 
 ## 現在の結果
 
-従来のiPhone報告では、Codex CLI 0.160.0のスキーマ生成と`npm install`は成功しました。Codex起動を伴うNodeブリッジは`EBUSY`、App Server単独の前景起動とSafari `/readyz`は応答なし、daemon startは不完全なローカルパッケージというエラーでした。これらの結果だけでは待受失敗、アプリ停止、ブラウザ通信を区別できません。上記候補テストの新しい実機結果は未報告です。
+以前の記録では、Codex CLI 0.160.0のスキーマ生成と`npm install`は成功し、`npm run start`は`EBUSY`、App Server前景起動とSafari `/readyz`は無応答、daemon startは不完全なローカルパッケージというエラーでした。新たな実機テストでNodeのeval、逐次echo/Codex子起動、Node WebSocket、内蔵ブラウザからloopback HTTPへの往復を確認しました。現在、実機で分かった実行時制約は子`kill()`が`ENOSYS`になることです。統合ブリッジ/App Serverモードを実装し、起動順をデスクトップのユニットテストで確認しましたが、iPhoneでは未実行です。
 
 ## 完了ゲート
 
