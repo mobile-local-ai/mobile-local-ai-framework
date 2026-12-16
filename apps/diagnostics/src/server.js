@@ -4,6 +4,7 @@ import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { JsonRpcClient } from '@mobile-local-ai/json-rpc';
 import { startAppServerAfterBrowser } from './runtime-launch.js';
 import { probeTcpPort, probeWebSocketUpgrade } from './transport-probe.js';
+import { observeWebSocketHandshake } from './websocket-observer.js';
 
 const host = '127.0.0.1';
 const port = Number(process.env.PORT || 4173);
@@ -20,6 +21,7 @@ let availableModel;
 let shuttingDown = false;
 let appServerState = 'not-started';
 let upgradeProbeState = 'not-probed';
+let upgradeCompressionState = 'unknown';
 
 const appServerExternal = process.env.APP_SERVER_EXTERNAL === '1';
 const openInternalBrowser = process.env.APP_SERVER_OPEN_INTERNAL_BROWSER === '1';
@@ -78,6 +80,7 @@ async function rpc(method, params = {}) {
 function startConnection() {
   if (shuttingDown) return;
   if (socket && socket.readyState < 2) return;
+  const handshake = observeWebSocketHandshake(host, appServerPort);
   socket = new WebSocket(`ws://${host}:${appServerPort}`);
   socket.addEventListener('open', async () => {
     client = new JsonRpcClient(socket);
@@ -93,19 +96,23 @@ function startConnection() {
       } catch (error) { enqueue({ method: 'bridge/modelListError', params: { message: error.message } }); }
     } catch (error) { enqueue({ method: 'bridge/error', params: { message: error.message } }); }
   });
-  socket.addEventListener('close', (event) => { enqueue({ method: 'bridge/disconnected', params: { closeCode: event.code, wasClean: event.wasClean } }); client = undefined; if (!shuttingDown) setTimeout(startConnection, 1500); });
+  socket.addEventListener('close', (event) => { handshake.stop(); enqueue({ method: 'bridge/disconnected', params: { closeCode: event.code, wasClean: event.wasClean } }); client = undefined; if (!shuttingDown) setTimeout(startConnection, 1500); });
   socket.addEventListener('error', async (event) => {
     let tcpPortState = 'probe-error';
     try { tcpPortState = await probeTcpPort(host, appServerPort); } catch {}
     if (upgradeProbeState === 'not-probed') {
       upgradeProbeState = 'probing';
-      try { upgradeProbeState = await probeWebSocketUpgrade(host, appServerPort); }
+      try {
+        const probe = await probeWebSocketUpgrade(host, appServerPort);
+        upgradeProbeState = probe.state;
+        upgradeCompressionState = probe.compression;
+      }
       catch { upgradeProbeState = 'probe-error'; }
     }
     const code = typeof event.error?.code === 'string' ? event.error.code : undefined;
     const errorName = typeof event.error?.name === 'string' ? event.error.name.slice(0, 80) : undefined;
     const errorMessage = typeof event.error?.message === 'string' ? event.error.message.slice(0, 160) : undefined;
-    enqueue({ method: 'bridge/error', params: { message: 'WebSocket connection failed', appServerState, tcpPortState, upgradeProbeState, ...(code ? { webSocketErrorCode: code } : {}), ...(errorName ? { webSocketErrorName: errorName } : {}), ...(errorMessage ? { webSocketErrorMessage: errorMessage } : {}) } });
+    enqueue({ method: 'bridge/error', params: { message: 'WebSocket connection failed', appServerState, tcpPortState, upgradeProbeState, upgradeCompressionState, ...handshake.snapshot(), ...(code ? { webSocketErrorCode: code } : {}), ...(errorName ? { webSocketErrorName: errorName } : {}), ...(errorMessage ? { webSocketErrorMessage: errorMessage } : {}) } });
   });
 }
 setTimeout(startConnection, 500);

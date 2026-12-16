@@ -89,7 +89,7 @@ Latest device result: `appServerState: "spawned"`, `tcpPortState: "open"`, and r
 
 Use **Copy diagnostics** to copy the displayed connection status and event log. If clipboard permission/API is unavailable in the installed browser, the UI exposes a selectable text box for manual copy. The copied data excludes the browser session credential; review the event content before sharing it.
 
-Latest device result: `upgradeProbeState: "upgrade-accepted"`. The server accepts the Origin-less RFC 6455 upgrade, but the Node WebSocket client still fails before initialization. Pull the latest changes and repeat the combined command; record `webSocketErrorName`, `webSocketErrorMessage`, and `bridge/disconnected` `closeCode` / `wasClean` if present. These fields are bounded and omit response headers and bodies. This distinguishes a client handshake error from a disconnect after a successful upgrade.
+Latest device result: `upgradeProbeState: "upgrade-accepted"`, `webSocketErrorName: "TypeError"`, and `closeCode: 1006` / `wasClean: false`. The server accepts an Origin-less RFC 6455 upgrade, but the Node WebSocket client still fails before initialization. Pull the latest changes and repeat the combined command. The probe now offers the same `permessage-deflate` extension as Node and classifies the response; record `upgradeCompressionState`, `originHeader`, `compressionRequested`, `responseStatus`, `responseCompression`, and `requestError`, along with the close/error fields. Values are classifications only; raw headers are never recorded. If the runtime does not expose a value it remains `unknown`.
 
 ### F. Record the evidence
 
@@ -186,7 +186,7 @@ loopbackの認証付きUIで**Connected and initialized**を待ちます。接�
 
 **Copy diagnostics**を押すと、接続状態と表示中のイベントログをコピーします。利用中のブラウザでクリップボードAPI/許可が利用できない場合は、手動コピー用の選択可能なテキスト欄を表示します。ブラウザーセッション認証情報はコピー対象外ですが、共有前にイベント内容を確認してください。
 
-最新の実機結果は`upgradeProbeState: "upgrade-accepted"`です。サーバーはOriginなしのRFC 6455 Upgradeを受理しますが、Node WebSocketクライアントは初期化前に失敗しています。最新版を取得して統合コマンドを再実行し、表示されていれば`webSocketErrorName`、`webSocketErrorMessage`、`bridge/disconnected`の`closeCode`・`wasClean`を記録してください。これらは長さを制限しており、応答ヘッダーや本文を含めません。これによりUpgrade前のクライアントエラーかUpgrade後の切断かを区別します。
+最新の実機結果は`upgradeProbeState: "upgrade-accepted"`、`webSocketErrorName: "TypeError"`、`closeCode: 1006`・`wasClean: false`です。サーバーはOriginなしのRFC 6455 Upgradeを受理しますが、Node WebSocketクライアントは初期化前に失敗しています。最新版を取得して統合コマンドを再実行してください。診断プローブはNodeと同じ`permessage-deflate`拡張を要求し、応答を分類します。`upgradeCompressionState`、`originHeader`、`compressionRequested`、`responseStatus`、`responseCompression`、`requestError`と切断/エラー情報を記録してください。値は分類結果のみで、生のヘッダーは記録しません。実行環境が値を取得できない場合は`unknown`のままです。
 
 ### F. 結果の共有
 

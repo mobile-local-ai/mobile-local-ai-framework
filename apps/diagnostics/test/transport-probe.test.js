@@ -41,7 +41,7 @@ test('probes a standards-compliant websocket upgrade without Origin', async (t) 
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
-  assert.equal(await probeWebSocketUpgrade('127.0.0.1', server.address().port), 'upgrade-accepted');
+  assert.deepEqual(await probeWebSocketUpgrade('127.0.0.1', server.address().port), { state: 'upgrade-accepted', compression: 'none' });
 });
 
 test('reports only the status of a rejected websocket upgrade', async (t) => {
@@ -49,5 +49,5 @@ test('reports only the status of a rejected websocket upgrade', async (t) => {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
-  assert.equal(await probeWebSocketUpgrade('127.0.0.1', server.address().port), 'http:403');
+  assert.deepEqual(await probeWebSocketUpgrade('127.0.0.1', server.address().port), { state: 'http:403', compression: 'unknown' });
 });

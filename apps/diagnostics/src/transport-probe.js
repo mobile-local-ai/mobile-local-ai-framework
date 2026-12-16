@@ -28,18 +28,19 @@ export function probeWebSocketUpgrade(host, port, timeoutMs = 1500) {
     const key = randomBytes(16).toString('base64');
     const expectedAccept = createHash('sha1').update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest('base64');
     const socket = createConnection({ host, port });
-    const finish = (result) => {
+    const finish = (state, compression = 'unknown') => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
       socket.destroy();
-      resolve(result);
+      resolve({ state, compression });
     };
     const timer = setTimeout(() => finish('timeout'), timeoutMs);
     socket.once('connect', () => socket.write([
       'GET / HTTP/1.1', `Host: ${host}:${port}`, 'Upgrade: websocket',
       'Connection: Upgrade', `Sec-WebSocket-Key: ${key}`,
-      'Sec-WebSocket-Version: 13', '', '',
+      'Sec-WebSocket-Version: 13', 'Sec-WebSocket-Extensions: permessage-deflate; client_max_window_bits',
+      'Accept: */*', 'Cache-Control: no-cache', 'Pragma: no-cache', '', '',
     ].join('\r\n')));
     socket.on('data', (chunk) => {
       response += chunk.toString('latin1');
@@ -50,7 +51,9 @@ export function probeWebSocketUpgrade(host, port, timeoutMs = 1500) {
       const status = /^HTTP\/1\.[01] (\d{3})/.exec(headers[0])?.[1];
       if (status !== '101') return finish(status ? `http:${status}` : 'invalid-response');
       const accept = headers.find((line) => /^sec-websocket-accept:/i.test(line))?.split(':', 2)[1]?.trim();
-      finish(accept === expectedAccept ? 'upgrade-accepted' : 'invalid-upgrade');
+      if (accept !== expectedAccept) return finish('invalid-upgrade');
+      const extension = headers.find((line) => /^sec-websocket-extensions:/i.test(line))?.split(':').slice(1).join(':').trim().toLowerCase();
+      finish('upgrade-accepted', !extension ? 'none' : (extension.includes('permessage-deflate') ? 'permessage-deflate' : 'other'));
     });
     socket.once('error', (error) => finish(error.code || 'error'));
   });
