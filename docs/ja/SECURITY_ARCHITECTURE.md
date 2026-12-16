@@ -15,7 +15,9 @@ iOSアプリのコンテナ境界、Codexのファイルシステム／ネット
 - App Server固有の承認応答は、対象CLIが生成したスキーマを確認してから実装します。異なるバージョンの型を流用しません。
 - ファイル操作は許可済みワークスペースに限定し、パストラバーサルとシンボリックリンクを検査します。
 
-所有者からCLI 0.160.0生成型の一部が共有されました。`CommandExecutionRequestApprovalResponse`の`decision`には、`accept`、セッション中の継続許可、ポリシー変更、`decline`、`cancel`があります。`FileChangeRequestApprovalResponse`にも一回限りの許可、セッション中の継続許可、拒否、取消があります。最初の承認UIでは一回限りの`accept`と`decline`/`cancel`だけを提示し、セッション許可やポリシー変更は提示しません。ただし共有された抜粋には`ServerRequest.ts`がなく、正確な要求名とparams/responseの対応は未確認です。また権限要求に必要な`GrantedPermissionProfile`、`RequestPermissionProfile`、`PermissionGrantScope`も未共有のため、権限承認は拒否状態にします。
+所有者からCLI 0.160.0の`ServerRequest` unionと判断／応答型が共有されました。要求名には`item/commandExecution/requestApproval`、`item/fileChange/requestApproval`、`item/permissions/requestApproval`、`applyPatchApproval`、`execCommandApproval`などがあります。診断UIは、コマンドと作業ディレクトリを長さ制限付きで表示できるコマンド要求のみを扱い、一回限りの`accept`、`decline`、`cancel`を提示します。セッション許可やポリシー変更は提示しません。`writeStdin`要求とファイル変更要求は拒否のみです。ファイル変更の承認パラメーターに対象パスがないためです。権限、パッチ、exec-command、MCP、動的ツールなど未対応要求は拒否します。権限応答に必要なファイルシステム／ネットワーク型、パッチ／exec-command応答型は未確認のため、実装対象外のままとします。
+
+承認詳細はブリッジのメモリ内で保持し、Bearer認証とOrigin検証のあるAPIでのみ返します。DOMの`textContent`で表示し、診断イベントやクリップボード出力には含めません。模擬App Server統合テストでは、コマンド一回限りの許可応答、ファイル変更の許可拒否と拒否応答、権限要求の既定拒否を確認します。デスクトップ上の模擬テストであり、実CLIやiPhone UIの検証ではありません。
 
 ## 将来の隔離実験条件
 
@@ -29,4 +31,4 @@ CLI 0.160.0での実際の挙動と直接接続への対処が確定するまで
 
 ## 現在の検証状態
 
-Windows上のユニット／診断テストとiPhone上のApp Server接続・初期化・モデル一覧取得を確認済みです。iPhone上の推論はサンドボックス制約により未達です。承認UI、ファイル編集、再接続後の状態復元も未検証です。WindowsテストをiPhone実機の検証結果として扱いません。
+Windows上のユニット／診断テストとiPhone上のApp Server接続・初期化・モデル一覧取得を確認済みです。iPhone上の推論はサンドボックス制約により未達です。実機承認UI、ファイル編集、再接続後の状態復元も未検証です。WindowsテストをiPhone実機の検証結果として扱いません。

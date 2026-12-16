@@ -21,7 +21,7 @@ Codex CLI 0.160.0 on iPhone/a-Shell reported that iOS cannot enforce its request
 - Keep the diagnostics' requested sandbox at read-only and approval policy at `on-request`.
 - If the runtime cannot enforce the requested sandbox, stop before starting the turn. Never retry automatically with broader permissions.
 - Treat approval policy and sandbox policy as independent controls. Do not switch approval to `never` as a workaround.
-- Until the installed-version schema and UI support a server-initiated approval method, reject unsupported JSON-RPC server requests by default and record only the method name and rejection category. Do not log request parameters, which may contain commands, paths or user content.
+- Reject unsupported JSON-RPC server requests by default and record only safe protocol metadata and rejection category. Do not log request parameters, which may contain commands, paths or user content.
 - Keep the browser credential in memory only. Keep bridge listeners on loopback. Reject untrusted Origins and unauthenticated or originless mutations.
 - Keep generated app previews separate from the Studio origin and its credentials.
 
@@ -29,9 +29,11 @@ Codex CLI 0.160.0 on iPhone/a-Shell reported that iOS cannot enforce its request
 
 Approval messages are server-initiated JSON-RPC requests, distinct from notifications. The client must correlate each request ID and send one response using the exact response type for the request method. Unknown requests, duplicate responses, timeouts and disconnects must fail closed. Human acceptance is method- and payload-specific; the UI must show the action, paths, command, network scope and consequences before accepting.
 
-Generate request and response types from the Codex CLI installed on the target device. The Windows 0.144.6 schema is not evidence for iPhone CLI 0.160.0. No approval is accepted by the current diagnostics UI. The generic JSON-RPC client rejects a server request it has no handler for and supports a bounded timeout; App Server 0.160.0 approval method mappings remain pending review of its generated schema.
+Generate request and response types from the Codex CLI installed on the target device. The Windows 0.144.6 schema is not evidence for iPhone CLI 0.160.0. The owner supplied the target-generated union and decision/response types; only the explicitly described safe subset below is wired into the diagnostic UI. The generic JSON-RPC client rejects server requests without a registered handler and supports a bounded timeout.
 
-The owner supplied these generated CLI 0.160.0 types: `CommandExecutionRequestApprovalResponse` wraps a `decision` whose union includes `accept`, session-wide acceptance, policy amendments, `decline` and `cancel`; `FileChangeRequestApprovalResponse` wraps `accept`, session-wide acceptance, `decline` or `cancel`. A first interactive UI should expose only one-request `accept` and `decline`/`cancel`; it must not grant session-wide acceptance or policy amendments. The supplied excerpt does not include `ServerRequest.ts`, so exact method names and their params/response mapping remain unknown. It also omits the imported `GrantedPermissionProfile`, `RequestPermissionProfile` and `PermissionGrantScope` definitions, so permissions requests remain unsupported and must fail closed.
+The owner supplied the CLI 0.160.0 `ServerRequest` union and generated decision/response types. The exact methods include `item/commandExecution/requestApproval`, `item/fileChange/requestApproval`, `item/permissions/requestApproval`, `applyPatchApproval` and `execCommandApproval`, among other server requests. The diagnostics UI handles command requests only when it can show a bounded command and working directory, and exposes one-request `accept`, `decline` or `cancel`; it does not expose session-wide acceptance or policy amendments. `writeStdin` requests are decline-only. File-change requests are also decline-only because their approval params do not identify target paths. Permission, patch, exec-command, MCP, dynamic-tool and other unsupported requests are rejected. Permission response definitions omit the imported filesystem/network profile types, and patch/exec-command response definitions were not supplied, so those methods must remain unsupported.
+
+Approval request details are held in bridge memory and returned through a bearer-authenticated, Origin-checked endpoint. They are rendered with DOM `textContent`, are not copied into diagnostic events, and are not included in the clipboard export. Mock App Server integration tests verify the command accept response, file-change accept rejection and decline response, and permission-request default rejection. This desktop mock does not prove the real CLI behavior or iPhone UI behavior.
 
 ## Experimental verification prerequisites
 
@@ -56,7 +58,7 @@ Until the actual CLI 0.160.0 behavior is confirmed and direct-client access is a
 
 - Missing/wrong bridge credentials and untrusted/missing Origin rejection.
 - JSON-RPC request correlation, response to server requests, unsupported-request default rejection, duplicate response prevention, timeout and disconnect cleanup.
-- Approval mock cases for accept, decline, timeout and late response, using schemas generated from the tested CLI version.
+- Desktop mock cases cover schema-shaped accept, decline, invalid decisions and unsupported requests; real device approval behavior remains to be tested.
 - Workspace traversal and symlink escape attempts under a sandbox-capable executor.
 - Confirm no approval path auto-runs a command or changes a file; record raw parameters only in isolated test fixtures, never production logs.
 - Device results are separate from desktop tests. Never infer iOS enforcement from Windows success.

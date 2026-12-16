@@ -95,6 +95,8 @@ Root cause identified by the latest device output: the built-in Node/Undici WebS
 
 Latest iPhone result: the `ws` client reached **Connected and initialized**, then `model/list` succeeded with six returned models. The built-in WebSocket self-test still reports the expected missing-WebAssembly limitation; this does not block the `ws` transport. The first inference attempt failed before a turn began because CLI 0.160.0 cannot enforce the requested `read-only` filesystem/network sandbox on iOS. The CLI error recommends `danger-full-access` within the signed host app sandbox or an executor that provides the requested sandbox; approval policy is independent. Stop here under the current least-privilege setting. Do not switch to `danger-full-access` until the owner explicitly authorizes its broader access. A suitable executor is an alternative if one becomes available. No inference, streaming, interrupt, file edit or reconnect test has passed on iPhone.
 
+The diagnostic now includes a schema-limited approval panel. Command requests can be accepted once only when the command and working directory are both present. `writeStdin` and file-change requests are decline-only; unsupported requests are rejected. Desktop mock tests verify the protocol response shapes, but the real iPhone approval UI has not been exercised. After pulling, you may start the diagnostic to check that the UI and connection load; do not press **Start inference turn** while the iOS read-only sandbox error remains unresolved. Do not change sandbox or approval settings as part of this UI check.
+
 ### F. Record the evidence
 
 Send the project owner only the redacted command results and installed app/iOS versions. Do not record tokens, account identifiers or full authorization URLs. No inference, approval, interrupt, Safari/PWA reconnect or background lifecycle test has passed on iPhone yet. A Windows pass is not iPhone evidence.
@@ -200,6 +202,8 @@ loopbackの認証付きUIで**Connected and initialized**を待ちます。接�
 
 ### F. 結果の共有
 
-伏せ字にしたコマンド結果とアプリ/iOSのバージョンだけをプロジェクト担当者に共有してください。トークン、アカウント識別子、認証URL全体は記録しないでください。iPhoneでの推論、承認、中断、Safari/PWA再接続、バックグラウンドライフサイクルの成功確認はまだありません。Windowsの成功をiPhoneの証拠として扱いません。
+診断アプリにスキーマで制限した承認パネルを追加しました。コマンド要求はコマンドと作業ディレクトリを表示できる場合に限り、一回だけ許可できます。`writeStdin`とファイル変更要求は拒否のみで、未対応要求も拒否します。プロトコル応答はデスクトップの模擬テストで確認しましたが、iPhone実機の承認UIは未検証です。最新版をpull後、UIと接続表示の確認までは可能です。iOSのread-onlyサンドボックス問題が解消するまでは**Start inference turn**を押さず、UI確認のためにsandbox/approval設定を変更しないでください。
+
+伏せ字にしたコマンド結果とアプリ/iOSのバージョンだけをプロジェクト担当者に共有してください。トークン、アカウント識別子、認証URL全体は記録しないでください。iPhoneでの推論、中断、Safari/PWA再接続、バックグラウンドライフサイクルの成功確認はまだありません。Windowsの成功をiPhoneの証拠として扱いません。
 
 プロトコルフローが成立するまでは、開発ブリッジをLANに公開したり、Origin/認証チェックを弱めたり、App Serverの代わりに`codex exec`を使ったり、ファイル/シェル操作をテストしたりしないでください。Phase 0Bのテスト項目と上流資料は[ iPhone Runtime Host調査](IPHONE_RUNTIME_RESEARCH.md)を参照してください。

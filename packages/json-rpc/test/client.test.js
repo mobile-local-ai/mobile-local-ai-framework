@@ -51,7 +51,7 @@ test('rejects unsupported server requests by default', () => {
   const events = []; client.subscribe((event) => events.push(event));
   socket.reply({ id: 22, method: 'unknown/request', params: { secret: 'not logged' } });
   assert.deepEqual(socket.sent, [{ id: 22, error: { code: -32601, message: 'Client does not support server requests' } }]);
-  assert.deepEqual(events, [{ method: 'jsonrpc/serverRequestRejected', params: { method: 'unknown/request', reason: 'unsupported' } }]);
+  assert.deepEqual(events, [{ method: 'jsonrpc/serverRequestRejected', params: { id: 22, method: 'unknown/request', reason: 'unsupported' } }]);
   assert.equal(JSON.stringify(events).includes('secret'), false);
 });
 

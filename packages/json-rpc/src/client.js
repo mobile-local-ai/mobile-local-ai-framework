@@ -101,7 +101,7 @@ export class JsonRpcClient {
     if (!rejected) return false;
     const safeMethod = method.replace(/[^\x20-\x7e]/g, '?').slice(0, 120);
     for (const listener of this.#listeners) {
-      try { listener({ method: 'jsonrpc/serverRequestRejected', params: { method: safeMethod, reason } }); }
+      try { listener({ method: 'jsonrpc/serverRequestRejected', params: { id, method: safeMethod, reason } }); }
       catch {}
     }
     return true;
