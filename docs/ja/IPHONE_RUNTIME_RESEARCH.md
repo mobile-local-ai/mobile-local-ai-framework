@@ -64,6 +64,8 @@ iPhoneで統合モードを初回実行すると、診断UIに`Forbidden`が表�
 
 次の実機試行ではUIが表示され、`WebSocket connection failed`と`Disconnected; reconnecting`が繰り返されました。a-Shellのログにはinternalbrowser終了とApp Server起動開始が出ており、spawnエラーやプロセス終了ログはありませんでした。ただし、これだけではApp ServerがWebSocketポートを待ち受けた証拠になりません。ブリッジはApp Server子プロセスの状態と、WebSocketエラー時の4174番TCP到達性をUIイベントに記録するようにしました。`tcpPortState: "open"`はTCP待受あり・WebSocket側要調査、`ECONNREFUSED`は待受に到達できない状態です。`appServerState`でspawnエラーや終了コードを確認できます。CLI出力や認証情報は記録しません。このTCP診断はアプリケーションデータを送信せず、接続後すぐ閉じます。
 
+最新のiPhone実機結果では`appServerState: "spawned"`、`tcpPortState: "open"`、WebSocket失敗の反復が確認されました。子プロセスの起動とTCP到達性までは確認できましたが、WebSocket UpgradeやJSON-RPC初期化は未確認です。上流のApp Server資料では`/healthz`・`/readyz`がHTTP確認用で、Originヘッダー付きのWebSocket要求を拒否すると説明されています。Nodeブリッジはブラウザではないため通常Originを付けない想定ですが、原因はまだ不明です。次の診断ではOriginなしの最小RFC 6455 Upgrade要求を一度だけ送り、HTTPステータスまたはUpgrade結果だけを記録します。応答ヘッダー・本文は記録しません。上流資料はインストール済みCLI 0.160.0と一致するとは限らないため、実機結果で確認します。[公式App Server資料](https://learn.chatgpt.com/docs/app-server)・[listener実装](https://github.com/openai/codex/blob/main/codex-rs/app-server-transport/src/transport/websocket.rs)。
+
 ## 完了ゲート
 
 Phase 0Bの合格には、実際のiPhoneとインストール済みアプリでApp ServerとローカルUIを到達可能に保つ手段を実証し、実バージョンのプロトコル初期化、認証済みの無害な推論とストリーミング、中断・再接続、セキュリティ境界を確認する必要があります。Desktopと上流Simulatorの結果は実機証拠の代わりになりません。

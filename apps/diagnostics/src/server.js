@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { JsonRpcClient } from '@mobile-local-ai/json-rpc';
 import { startAppServerAfterBrowser } from './runtime-launch.js';
-import { probeTcpPort } from './transport-probe.js';
+import { probeTcpPort, probeWebSocketUpgrade } from './transport-probe.js';
 
 const host = '127.0.0.1';
 const port = Number(process.env.PORT || 4173);
@@ -19,6 +19,7 @@ let turnId;
 let availableModel;
 let shuttingDown = false;
 let appServerState = 'not-started';
+let upgradeProbeState = 'not-probed';
 
 const appServerExternal = process.env.APP_SERVER_EXTERNAL === '1';
 const openInternalBrowser = process.env.APP_SERVER_OPEN_INTERNAL_BROWSER === '1';
@@ -96,8 +97,13 @@ function startConnection() {
   socket.addEventListener('error', async (event) => {
     let tcpPortState = 'probe-error';
     try { tcpPortState = await probeTcpPort(host, appServerPort); } catch {}
+    if (upgradeProbeState === 'not-probed') {
+      upgradeProbeState = 'probing';
+      try { upgradeProbeState = await probeWebSocketUpgrade(host, appServerPort); }
+      catch { upgradeProbeState = 'probe-error'; }
+    }
     const code = typeof event.error?.code === 'string' ? event.error.code : undefined;
-    enqueue({ method: 'bridge/error', params: { message: 'WebSocket connection failed', appServerState, tcpPortState, ...(code ? { webSocketErrorCode: code } : {}) } });
+    enqueue({ method: 'bridge/error', params: { message: 'WebSocket connection failed', appServerState, tcpPortState, upgradeProbeState, ...(code ? { webSocketErrorCode: code } : {}) } });
   });
 }
 setTimeout(startConnection, 500);

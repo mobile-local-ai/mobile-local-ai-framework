@@ -85,6 +85,8 @@ The first combined iPhone attempt showed `Forbidden` during event polling. The r
 
 The next run displayed repeated WebSocket failure/disconnect events, but terminal output had no spawn error or process-exit line. The latest diagnostic also reports `bridge/appServerState` (`spawned`, `error:CODE` or `exited:CODE`) and adds `tcpPortState` to `bridge/error`. `open` means TCP accepts a connection but the WebSocket step still fails; `ECONNREFUSED` means the port is not listening; an `error:CODE`/`exited:CODE` state identifies child startup failure or exit. The TCP probe sends no application data. Record the event lines from the UI before quitting a-Shell.
 
+Latest device result: `appServerState: "spawned"`, `tcpPortState: "open"`, and repeated WebSocket failures. This proves only child spawn plus TCP reachability. Pull the latest change and repeat the same combined command; the first WebSocket failure now triggers one raw WebSocket Upgrade probe without an Origin header. Record `upgradeProbeState` (for example, `upgrade-accepted`, `http:403`, `http:400`, or `timeout`) from the UI. It logs only the status/result, not response headers or body. Then force-quit a-Shell as before. Upstream App Server documentation says `/healthz` and `/readyz` are HTTP endpoints and its WebSocket listener rejects requests with an Origin header, but that source may differ from installed CLI 0.160.0; the raw probe result is needed before choosing a cause.
+
 ### F. Record the evidence
 
 Send the project owner only the redacted command results and installed app/iOS versions. Do not record tokens, account identifiers or full authorization URLs. No inference, approval, interrupt, Safari/PWA reconnect or background lifecycle test has passed on iPhone yet. A Windows pass is not iPhone evidence.
@@ -175,6 +177,8 @@ loopbackの認証付きUIで**Connected and initialized**を待ちます。接�
 初回実機テストではイベントpollingで`Forbidden`となりました。リクエストヘッダーは記録していないため、Originヘッダー欠落または許可されないOriginが有力な仮説で、確定原因ではありません。最新修正ではBearer認証済みの`GET /api/events`のみOriginなしを許可し、誤ったOrigin/認証情報や、Originなしの状態変更要求は引き続き拒否します。拒否ログにはOrigin/Bearerの状態だけを出し、値は記録しません。再実行前に最新版を`lg2 pull origin`してください。
 
 次の試行ではWebSocket失敗/切断が繰り返されましたが、端末出力にspawnエラーやプロセス終了はありませんでした。最新診断は`bridge/appServerState`（`spawned`、`error:CODE`、`exited:CODE`）と、`bridge/error`内の`tcpPortState`も表示します。`open`ならTCP待受はありますがWebSocket段階の問題、`ECONNREFUSED`ならポート未待受、`error:CODE`/`exited:CODE`なら子プロセス起動失敗/終了を示します。TCP診断はアプリケーションデータを送りません。a-Shell終了前にUIイベント行を記録してください。
+
+最新の実機結果は`appServerState: "spawned"`、`tcpPortState: "open"`、WebSocket失敗の繰り返しです。これは子プロセス起動とTCP到達性のみを確認した状態です。最新版を取得し、同じ統合コマンドを再実行してください。最初のWebSocket失敗時に、Originヘッダーを付けない生のWebSocket Upgrade診断を一度実行します。UIに表示される`upgradeProbeState`（例：`upgrade-accepted`、`http:403`、`http:400`、`timeout`）を記録してください。応答ヘッダーや本文は記録しません。その後は従来どおりa-Shellを強制終了してください。上流App Server資料には`/healthz`・`/readyz`がHTTP確認用であり、Origin付きWebSocket要求を拒否するとありますが、インストール済みCLI 0.160.0と異なる可能性があります。原因の判断には実機のUpgrade結果が必要です。
 
 ### F. 結果の共有
 
