@@ -31,3 +31,7 @@ Mandatory: real inference, safe file edit, authenticated browser round trip, app
 
 ## Evidence template
 Test ID | versions | command/setup | expected | observed | pass/fail/blocked | redacted log | next action.
+
+### Local App Server authentication boundary
+
+The diagnostics bridge bearer credential authenticates browser-to-bridge requests only; the separate App Server WebSocket port does not use that credential. The iPhone's earlier raw Origin-less WebSocket Upgrade was accepted, although a second client did not send RPC requests. The installed Windows CLI 0.144.6 help describes `--ws-auth` for non-loopback listeners. Current upstream code also rejects Origin-bearing requests and applies auth to non-loopback listeners; neither is a substitute for inspecting CLI 0.160.0 help. Until tested, assume the listener is unauthenticated to local processes. Keep it loopback-only and investigate the supported `stdio://` child-pipe transport to remove the TCP listener. See [Security architecture](SECURITY_ARCHITECTURE.md).

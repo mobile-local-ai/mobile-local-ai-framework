@@ -2,6 +2,8 @@
 
 英語正本: [Architecture](../ARCHITECTURE.md)、[Phase 0](../PHASE_0_VALIDATION.md)、[Roadmap](../ROADMAP.md)。
 
+セキュリティ設計: [日本語](SECURITY_ARCHITECTURE.md) / [English](../SECURITY_ARCHITECTURE.md)。
+
 ## 設計
 iPhone上のa-ShellでCodex App Serverを動かし、PWAから認証付き通信で操作する構想。React/Ionic/TypeScript、npm workspacesを初期候補とする。AI推論は外部サービスを利用し得る。OSS単体で動作し、Proへの依存は禁止。通信方式・プロトコルは実機のhelpと生成スキーマで決定する。
 

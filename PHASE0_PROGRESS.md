@@ -130,6 +130,14 @@ SafariをフォアグラウンドにしたままApp Serverと認証付きブリ�
 
 ## Phase 0B update — 2026-12-16
 
+### Phase 0C security preparation — 2026-12-16
+
+Implemented generic JSON-RPC server-request handling: server requests are distinct from notifications; unsupported requests, handler failures and unanswered requests are rejected; responses are single-use; pending requests are cleared on disconnect; rejection diagnostics omit request parameters. Added unit coverage for these paths. This is protocol-level fail-closed behavior only, not an App Server approval UI or a version-specific approval response.
+
+Added bilingual security architecture docs. Recorded a separate local exposure concern: the browser bridge credential does not authenticate direct clients of the App Server WebSocket port. The iPhone's prior originless upgrade was accepted, but no second RPC client was tested. Windows CLI 0.144.6 help documents WebSocket auth for non-loopback listeners; iPhone CLI 0.160.0 auth options have not been inspected. Investigate `stdio://` over a parent-owned child pipe to avoid a standalone unauthenticated listener.
+
+Desktop checks: `npm.cmd test` passed 16/16 (7 JSON-RPC, 9 diagnostics); `git diff --check` passed. No inference was started and no permission setting was changed. Exact CLI 0.160.0 approval and WebSocket-auth schema/help, method-specific approval UI/tests, direct-listener verification, and all remaining iPhone checks are pending.
+
 The project owner proposed investigating a-Shell `internalbrowser`, Node `child_process`, mini-only ShellWorkers and Herdr before concluding that iPhone hosting is infeasible. Official upstream documentation and maintainer discussion were reviewed. A loopback-only, credential-free internal-browser probe was added at `apps/diagnostics/src/internal-browser-probe.js`; the bilingual device runbook now separates command dispatch, browser rendering, listener behavior and App Server protocol tests. Research is recorded in `docs/IPHONE_RUNTIME_RESEARCH.md` and its Japanese companion. Proposed Runtime Host/UI Host separation is recorded in ADR 0002.
 
 Important qualifications: current upstream Node documentation says only one child command can run at a time and another may return `EBUSY`; physical iPhone Node qualification cited upstream is for a-Shell mini, while full a-Shell physical integration is unverified. ShellWorkers and embedded Herdr are mini/iOS/build dependent, and neither guarantees unlimited background execution. Current App Store listings alone do not establish installed-device capability. These are upstream claims; none is an experiment performed on the owner's phone.

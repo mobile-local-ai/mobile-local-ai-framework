@@ -14,5 +14,6 @@ iPhoneとa-Shellを初期対象とする、オープンソースのモバイル�
 - [Phase 0実装計画と証拠](PHASE0_PLAN.md)
 - [Phase 0 iPhone実機手順](docs/PHASE_0_DEVICE_RUNBOOK.md)
 - [ロードマップ](docs/ROADMAP.md)
+- [セキュリティアーキテクチャ](docs/ja/SECURITY_ARCHITECTURE.md)
 
 Apache-2.0。OpenAIやAppleの公式製品ではありません。
