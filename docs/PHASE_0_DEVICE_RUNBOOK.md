@@ -19,19 +19,21 @@ Use this on the iPhone in a-Shell after the project files are available in a-She
 2. In the repository directory, generate version-specific protocol artifacts outside the tracked source tree and install the zero-dependency workspaces:
 
    ```sh
-   mkdir -p .phase0/schema-$(codex --version | awk '{print $NF}')
-   codex app-server generate-ts --out .phase0/schema-$(codex --version | awk '{print $NF}')
-   codex app-server generate-json-schema --out .phase0/schema-$(codex --version | awk '{print $NF}')
+   mkdir -p .phase0/schema-0.160.0
+   codex app-server generate-ts --out .phase0/schema-0.160.0
+   codex app-server generate-json-schema --out .phase0/schema-0.160.0
    npm install
    ```
 
-3. App Server and Node must run in separate a-Shell windows because iOS may reject Node child-process spawning. Open a second a-Shell window (the app's `newWindow` command opens one), then in the App Server window run:
+3. The initial Node launch failed with `spawn EBUSY`. Important: a-Shell only exposes its `newWindow` command on iPad, not iPhone. The diagnostic's external-server mode exists, but a way to keep both foreground processes running on iPhone has not been verified. First test the App Server by itself in the foreground:
 
    ```sh
    codex app-server --listen ws://127.0.0.1:4174
    ```
 
-   Leave it in the foreground. In the other window, return to the repository and start the bridge in external-server mode:
+   Leave it in the foreground and switch to Safari on the same iPhone. Open `http://127.0.0.1:4174/readyz`; the expected response is `200 OK`. Return to a-Shell and stop the server with Ctrl+C. This confirms only App Server startup and local HTTP reachability, not the Node bridge or PWA round trip. Do not claim the full diagnostic is ready until a supported way to run both processes has been demonstrated.
+
+   The following external-server command is for a future validated multi-process arrangement; it is not yet an iPhone run step:
 
    ```sh
    cd ~/Documents/mobile-local-ai/mobile-local-ai-framework.git
@@ -39,7 +41,7 @@ Use this on the iPhone in a-Shell after the project files are available in a-She
    npm run start --workspace @mobile-local-ai/diagnostics
    ```
 
-   It should report `http://127.0.0.1:4173`. Open that exact URL in Safari on the same iPhone. Keep both a-Shell windows active and the bridge window foregrounded for the first pass. The bridge connects to App Server at `127.0.0.1:4174`, initializes it, queries `model/list`, and displays server events.
+   When a supported process arrangement is available, it should report `http://127.0.0.1:4173`; open that URL in Safari on the same iPhone. The bridge connects to App Server at `127.0.0.1:4174`, initializes it, queries `model/list`, and displays server events.
 
 4. Press **Start inference turn** once. Record whether text deltas arrive and whether the final status is `completed`. Test **Interrupt active turn** with a deliberately longer harmless request. Do not ask the agent to run commands or modify files in this initial pass.
 
@@ -68,19 +70,21 @@ If App Server exits, Safari cannot load the loopback page, or a-Shell cannot spa
 2. リポジトリ内でCLIバージョン別のスキーマを生成し、依存のないworkspaceを準備します。
 
    ```sh
-   mkdir -p .phase0/schema-$(codex --version | awk '{print $NF}')
-   codex app-server generate-ts --out .phase0/schema-$(codex --version | awk '{print $NF}')
-   codex app-server generate-json-schema --out .phase0/schema-$(codex --version | awk '{print $NF}')
+   mkdir -p .phase0/schema-0.160.0
+   codex app-server generate-ts --out .phase0/schema-0.160.0
+   codex app-server generate-json-schema --out .phase0/schema-0.160.0
    npm install
    ```
 
-3. iOSではNodeの子プロセス起動が拒否される場合があるため、App ServerとNodeを別々のa-Shellウィンドウで起動します。2つ目のa-Shellウィンドウを開き（`newWindow`コマンドで新規ウィンドウを開けます）、App Server用ウィンドウで次を実行します。
+3. Node起動時に`spawn EBUSY`が発生しました。重要: a-Shellの`newWindow`はiPadのみで、iPhoneでは利用できません。外部App Serverモードは追加済みですが、iPhoneで2つのプロセスを並行動作させる方法は未検証です。まずApp Server単体をフォアグラウンドで試します。
 
    ```sh
    codex app-server --listen ws://127.0.0.1:4174
    ```
 
-   フォアグラウンドのままにします。もう一方のウィンドウでリポジトリへ移動し、外部App Serverモードでブリッジを起動します。
+   フォアグラウンドのままSafariへ切り替え、同じiPhoneで`http://127.0.0.1:4174/readyz`を開きます。期待値は`200 OK`です。a-Shellに戻ってCtrl+Cで停止します。これはApp Server起動とローカルHTTP到達性だけを確認し、NodeブリッジやPWA往復は確認しません。2プロセスを動かすサポート済み方式が実証されるまで、診断アプリ全体が動作したとは扱いません。
+
+   次の外部App Serverコマンドは、複数プロセス方式が検証できた後に使用するためのもので、現時点のiPhone手順ではありません。
 
    ```sh
    cd ~/Documents/mobile-local-ai/mobile-local-ai-framework.git
@@ -88,7 +92,7 @@ If App Server exits, Safari cannot load the loopback page, or a-Shell cannot spa
    npm run start --workspace @mobile-local-ai/diagnostics
    ```
 
-   `http://127.0.0.1:4173`と表示されたら、同じiPhoneのSafariでそのURLを開きます。最初は両a-Shellウィンドウを動作させ、ブリッジ側をフォアグラウンドに保ちます。ブリッジが`127.0.0.1:4174`のApp Serverへ接続し、初期化と`model/list`取得後にイベントを表示します。
+   サポート済みのプロセス方式が確認された後、`http://127.0.0.1:4173`と表示されたら同じiPhoneのSafariで開きます。ブリッジは`127.0.0.1:4174`のApp Serverへ接続し、初期化と`model/list`取得後にイベントを表示します。
 
 4. **Start inference turn**を一度押し、ストリーミング差分と最終状態`completed`を記録します。長めの無害な依頼で**Interrupt active turn**も試します。初回はコマンド実行やファイル変更を依頼しないでください。
 

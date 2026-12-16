@@ -18,7 +18,7 @@ The repository now has a dependency-free npm workspace and a minimal browser dia
 
 The first browser harness is desktop-targeted. iPhone a-Shell syntax, process lifetime, transport support and Safari behavior remain unverified. Do not expose either listener to LAN.
 
-On first iPhone attempt (CLI 0.160.0, Node v26.12.1), starting the diagnostics workspace failed with Node `child_process.spawn EBUSY`. This demonstrates that the desktop's parent-process launch model is not portable to a-Shell. The bridge now supports `APP_SERVER_EXTERNAL=1`; next device attempt starts App Server and bridge in separate a-Shell windows. No App Server launch has yet succeeded on-device.
+On first iPhone attempt (CLI 0.160.0, Node v26.12.1), starting the diagnostics workspace failed with Node `child_process.spawn EBUSY`. This demonstrates that the desktop's parent-process launch model is not portable to a-Shell. The bridge supports `APP_SERVER_EXTERNAL=1`, but a-Shell's `newWindow` is iPad-only, so a two-window iPhone procedure is unavailable. No App Server launch has yet succeeded on-device. The next isolated check is foreground App Server startup and Safari `/readyz` reachability; a supported process arrangement for the full bridge remains a feasibility blocker.
 
 Desktop live check (Windows CLI 0.144.6): App Server WebSocket connected and `initialize` succeeded. `model/list` returned only `gpt-5.6-luna` as visible, while the CLI default `gpt-6-luna` produced a real `model_not_found` error for the signed-in ChatGPT account. After selecting the returned visible model, a harmless real turn completed and streamed four text deltas. This is desktop evidence only. See the bilingual [device runbook](PHASE_0_DEVICE_RUNBOOK.md) for iPhone steps.
 

@@ -15,7 +15,7 @@ Windows側ではCLI 0.144.6（iPhoneの申告版0.160.0より古い）、Node v2
 
 iPhoneのa-ShellでCodex CLI 0.160.0、Node v26.12.1、npm 11.20.0、Python 3.13.1+を確認。CLI 0.160.0のTS/JSON Schema生成とnpm workspace installが成功（脆弱性報告0件）。App Server起動とSafari通信はこれから。
 
-iPhone上でnpm installは成功したが、診断アプリ起動時にNodeの`child_process.spawn EBUSY`が発生。NodeからCodexを子プロセス起動しない外部App Serverモードを追加した。次回はApp Serverと診断アプリを別ウィンドウで起動する。
+iPhone上でnpm installは成功したが、診断アプリ起動時にNodeの`child_process.spawn EBUSY`が発生。a-Shellの`newWindow`はiPad向けで、iPhoneでは使えない。次はApp Server単体の起動とSafariからの`/readyz`到達を確認する。ブリッジとの同時実行方式は未解決。
 
 WindowsでApp ServerへのWebSocket接続とinitialize、利用可能モデルへの切替、無害な実推論、4件のテキスト差分受信が成功した。これはデスクトップ結果のみ。iPhoneの手順は[日英併記の実機Runbook](../PHASE_0_DEVICE_RUNBOOK.md)を参照。
 
