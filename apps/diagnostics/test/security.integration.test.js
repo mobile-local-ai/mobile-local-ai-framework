@@ -25,6 +25,13 @@ test('loopback UI rejects missing credentials and untrusted origins', async (t) 
   assert.ok(response, `diagnostics server should start: ${output}`);
   const html = await response.text();
   assert.match(html, /Phase 0 diagnostics/);
+  assert.match(html, /id="copyDiagnostics">Copy diagnostics/);
+  assert.match(html, /id="copyFallback"[^>]*readonly/);
+  const browserResponse = await fetch(`${origin}/app.js`);
+  const browserScript = await browserResponse.text();
+  assert.match(browserScript, /navigator\.clipboard\?\.writeText/);
+  assert.match(browserScript, /Automatic copy unavailable/);
+  assert.doesNotThrow(() => new Function(browserScript));
   let token;
   for (let attempt = 0; attempt < 40 && !token; attempt++) {
     token = /window\.phase0Token=("[^"]+")/.exec(html)?.[1];

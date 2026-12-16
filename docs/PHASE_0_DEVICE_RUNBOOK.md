@@ -87,6 +87,8 @@ The next run displayed repeated WebSocket failure/disconnect events, but termina
 
 Latest device result: `appServerState: "spawned"`, `tcpPortState: "open"`, and repeated WebSocket failures. This proves only child spawn plus TCP reachability. Pull the latest change and repeat the same combined command; the first WebSocket failure now triggers one raw WebSocket Upgrade probe without an Origin header. Record `upgradeProbeState` (for example, `upgrade-accepted`, `http:403`, `http:400`, or `timeout`) from the UI. It logs only the status/result, not response headers or body. Then force-quit a-Shell as before. Upstream App Server documentation says `/healthz` and `/readyz` are HTTP endpoints and its WebSocket listener rejects requests with an Origin header, but that source may differ from installed CLI 0.160.0; the raw probe result is needed before choosing a cause.
 
+Use **Copy diagnostics** to copy the displayed connection status and event log. If clipboard permission/API is unavailable in the installed browser, the UI exposes a selectable text box for manual copy. The copied data excludes the browser session credential; review the event content before sharing it.
+
 ### F. Record the evidence
 
 Send the project owner only the redacted command results and installed app/iOS versions. Do not record tokens, account identifiers or full authorization URLs. No inference, approval, interrupt, Safari/PWA reconnect or background lifecycle test has passed on iPhone yet. A Windows pass is not iPhone evidence.
@@ -179,6 +181,8 @@ loopbackの認証付きUIで**Connected and initialized**を待ちます。接�
 次の試行ではWebSocket失敗/切断が繰り返されましたが、端末出力にspawnエラーやプロセス終了はありませんでした。最新診断は`bridge/appServerState`（`spawned`、`error:CODE`、`exited:CODE`）と、`bridge/error`内の`tcpPortState`も表示します。`open`ならTCP待受はありますがWebSocket段階の問題、`ECONNREFUSED`ならポート未待受、`error:CODE`/`exited:CODE`なら子プロセス起動失敗/終了を示します。TCP診断はアプリケーションデータを送りません。a-Shell終了前にUIイベント行を記録してください。
 
 最新の実機結果は`appServerState: "spawned"`、`tcpPortState: "open"`、WebSocket失敗の繰り返しです。これは子プロセス起動とTCP到達性のみを確認した状態です。最新版を取得し、同じ統合コマンドを再実行してください。最初のWebSocket失敗時に、Originヘッダーを付けない生のWebSocket Upgrade診断を一度実行します。UIに表示される`upgradeProbeState`（例：`upgrade-accepted`、`http:403`、`http:400`、`timeout`）を記録してください。応答ヘッダーや本文は記録しません。その後は従来どおりa-Shellを強制終了してください。上流App Server資料には`/healthz`・`/readyz`がHTTP確認用であり、Origin付きWebSocket要求を拒否するとありますが、インストール済みCLI 0.160.0と異なる可能性があります。原因の判断には実機のUpgrade結果が必要です。
+
+**Copy diagnostics**を押すと、接続状態と表示中のイベントログをコピーします。利用中のブラウザでクリップボードAPI/許可が利用できない場合は、手動コピー用の選択可能なテキスト欄を表示します。ブラウザーセッション認証情報はコピー対象外ですが、共有前にイベント内容を確認してください。
 
 ### F. 結果の共有
 
