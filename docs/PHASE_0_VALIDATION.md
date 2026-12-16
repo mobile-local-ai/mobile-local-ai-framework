@@ -1,6 +1,6 @@
 # Phase 0: device feasibility gate
 
-Status: not passed. Record date, device/iOS/a-Shell versions, Codex version, exact commands, redacted outputs and pass/fail for each test. Initial evidence: Codex CLI 0.160.0, successful ChatGPT login, Node v26.12.1, npm/npx 11.20.0, Python 3.13.1+, lg2 help works; git command absent. No inference or App Server execution verified.
+Status: not passed. Record date, device/iOS/a-Shell versions, Codex version, exact commands, redacted outputs and pass/fail for each test. Initial user-reported iPhone evidence: Codex CLI 0.160.0 launches and ChatGPT login succeeds; App Server execution is not verified. Windows evidence and implementation plan are tracked in [PHASE0_PLAN.md](../PHASE0_PLAN.md). Windows is CLI 0.144.6, Node v24.18.0, npm 11.16.0, Python 3.12.10. App Server TS and JSON Schema generation both succeeded using this installed CLI; do not treat those artifacts as 0.160.0 schema.
 
 ## Ordered tests
 1. Inspect `codex app-server --help`, `codex --version`, `relay --help` (if installed). Confirm supported transports and flags. Inspect help for schema generation; generate TS/JSON schema in a disposable directory if supported.
@@ -11,6 +11,14 @@ Status: not passed. Record date, device/iOS/a-Shell versions, Codex version, exa
 6. Suspend, lock screen, reopen and terminate a-Shell; measure disconnect/recovery behavior. Reconcile thread state after reconnect. No background execution guarantee.
 7. Generate and preview a trivial PWA; verify offline cache, home-screen install, storage persistence, backup/export, origin separation. Test device restart.
 8. Verify lg2 init/status/add/commit in a scratch repo; remote operations only with approved test credentials.
+
+## Windows diagnostic workspace
+
+The repository now has a dependency-free npm workspace and a minimal browser diagnostic app. From repository root, run `npm install`, then `npm run start --workspace @mobile-local-ai/diagnostics`. It binds the UI to `127.0.0.1:4173` and App Server to `127.0.0.1:4174`, starts App Server with the verified WebSocket flag, and keeps the App Server credential out of browser code. Open the printed loopback URL, start the harmless read-only inference prompt, and inspect streaming events. Stop with Ctrl+C. The bridge validates exact Origin and a random in-memory bearer credential, restricts methods and input size, and does not expose filesystem or shell operations. These properties still need security review and automated negative tests.
+
+The first browser harness is desktop-targeted. iPhone a-Shell syntax, process lifetime, transport support and Safari behavior remain unverified. Do not expose either listener to LAN.
+
+Desktop live check (Windows CLI 0.144.6): App Server WebSocket connected and `initialize` succeeded. `model/list` returned only `gpt-5.6-luna` as visible, while the CLI default `gpt-6-luna` produced a real `model_not_found` error for the signed-in ChatGPT account. After selecting the returned visible model, a harmless real turn completed and streamed four text deltas. This is desktop evidence only. See the bilingual [device runbook](PHASE_0_DEVICE_RUNBOOK.md) for iPhone steps.
 
 ## Gate
 Mandatory: real inference, safe file edit, authenticated browser round trip, approval/interrupt, reconnect with no duplicate turn, isolated preview and documented lifecycle limitations. Record negative tests. If background suspension prevents a usable workflow, evaluate supported alternate architecture before proceeding. Do not mark Phase 0 complete merely because CLI login works.

@@ -1,0 +1,83 @@
+# Phase 0 device runbook
+
+Use this on the iPhone in a-Shell after the project files are available in a-Shell's filesystem. Never paste or record authentication tokens. Keep both services on 127.0.0.1; do not replace it with `0.0.0.0` or the phone's LAN address.
+
+## English
+
+1. Record iOS version (`Settings > General > About`), a-Shell version, and CLI version. In a-Shell run:
+
+   ```sh
+   codex --version
+   node --version
+   npm --version
+   python3 --version
+   codex app-server --help
+   codex app-server generate-ts --help
+   codex app-server generate-json-schema --help
+   ```
+
+2. In the repository directory, generate version-specific protocol artifacts outside the tracked source tree and install the zero-dependency workspaces:
+
+   ```sh
+   mkdir -p .phase0/schema-$(codex --version | awk '{print $NF}')
+   codex app-server generate-ts --out .phase0/schema-$(codex --version | awk '{print $NF}')
+   codex app-server generate-json-schema --out .phase0/schema-$(codex --version | awk '{print $NF}')
+   npm install
+   ```
+
+3. Start the diagnostic app in the foreground:
+
+   ```sh
+   npm run start --workspace @mobile-local-ai/diagnostics
+   ```
+
+   It should report `http://127.0.0.1:4173`. Open that exact URL in Safari on the same iPhone. Keep a-Shell in the foreground for the first pass. The app starts App Server on `127.0.0.1:4174`, initializes it, queries `model/list`, and displays server events.
+
+4. Press **Start inference turn** once. Record whether text deltas arrive and whether the final status is `completed`. Test **Interrupt active turn** with a deliberately longer harmless request. Do not ask the agent to run commands or modify files in this initial pass.
+
+5. In Safari, background and restore the tab, switch to a-Shell and back, then lock the screen briefly. Record disconnects and whether recovery works. Stop the server with Ctrl+C. Restart it and verify a new turn starts once. Test Home Screen installation only after Safari works.
+
+6. Record exact command outputs and pass/fail in Issue #1. Record browser Origin/auth rejection and any suspend/reconnect behavior in Issues #2 and #3. Redact account details, workspace paths, tokens and authorization URLs. A desktop result is not iPhone evidence.
+
+If App Server exits, Safari cannot load the loopback page, or a-Shell cannot spawn the process, copy the redacted error and stop; do not work around it by exposing a LAN listener.
+
+## 日本語
+
+プロジェクトをa-Shellから参照できる場所に用意してから実行します。認証トークンは貼り付けたり記録したりしないでください。両サービスは127.0.0.1だけで待ち受けます。`0.0.0.0`やiPhoneのLANアドレスへ変更しないでください。
+
+1. iOS（設定 > 一般 > 情報）、a-Shell、Codex CLIのバージョンを記録し、a-Shellで次を実行します。
+
+   ```sh
+   codex --version
+   node --version
+   npm --version
+   python3 --version
+   codex app-server --help
+   codex app-server generate-ts --help
+   codex app-server generate-json-schema --help
+   ```
+
+2. リポジトリ内でCLIバージョン別のスキーマを生成し、依存のないworkspaceを準備します。
+
+   ```sh
+   mkdir -p .phase0/schema-$(codex --version | awk '{print $NF}')
+   codex app-server generate-ts --out .phase0/schema-$(codex --version | awk '{print $NF}')
+   codex app-server generate-json-schema --out .phase0/schema-$(codex --version | awk '{print $NF}')
+   npm install
+   ```
+
+3. a-Shellで診断アプリをフォアグラウンド起動します。
+
+   ```sh
+   npm run start --workspace @mobile-local-ai/diagnostics
+   ```
+
+   `http://127.0.0.1:4173`と表示されたら、同じiPhoneのSafariでそのURLを開きます。最初はa-Shellをフォアグラウンドに保ちます。App Serverは`127.0.0.1:4174`で起動し、初期化と`model/list`取得後にイベントを表示します。
+
+4. **Start inference turn**を一度押し、ストリーミング差分と最終状態`completed`を記録します。長めの無害な依頼で**Interrupt active turn**も試します。初回はコマンド実行やファイル変更を依頼しないでください。
+
+5. Safariタブのバックグラウンド化・復帰、a-Shellへの切替、短時間の画面ロックを試し、切断と復帰の挙動を記録します。Ctrl+Cで停止し、再起動後にturnが一度だけ始まることを確認します。Safariで動作した後にホーム画面追加を試します。
+
+6. 正確なコマンド出力と合否をIssue #1に記録します。Origin/認証拒否はIssue #2、停止・再接続はIssue #3に記録します。アカウント情報、作業場所、トークン、認証URLは伏せてください。デスクトップ結果をiPhone実機結果として扱わないでください。
+
+App Serverが終了する、Safariでloopbackページを開けない、またはa-Shellからプロセスを起動できない場合は、伏せ字にしたエラーを記録して止めてください。回避のためLAN公開はしないでください。

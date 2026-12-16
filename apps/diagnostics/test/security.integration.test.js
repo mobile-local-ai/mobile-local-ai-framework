@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { createServer } from 'node:net';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+
+async function freePort() {
+  const server = createServer(); server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const { port } = server.address(); await new Promise((resolve) => server.close(resolve)); return port;
+}
+
+test('loopback UI rejects missing credentials and untrusted origins', async (t) => {
+  const port = await freePort(); let appPort = await freePort(); while (appPort === port) appPort = await freePort();
+  const child = spawn(process.execPath, ['src/server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(port), APP_SERVER_PORT: String(appPort) }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  t.after(() => child.kill());
+  let output = '';
+  child.stdout.setEncoding('utf8'); child.stdout.on('data', (chunk) => { output += chunk; });
+  child.stderr.setEncoding('utf8'); child.stderr.on('data', (chunk) => { output += chunk; });
+  const origin = `http://127.0.0.1:${port}`;
+  let response;
+  for (let attempt = 0; attempt < 60; attempt++) {
+    try { response = await fetch(origin); break; } catch { await delay(100); }
+  }
+  assert.ok(response, `diagnostics server should start: ${output}`);
+  const html = await response.text();
+  assert.match(html, /Phase 0 diagnostics/);
+  let token;
+  for (let attempt = 0; attempt < 40 && !token; attempt++) {
+    token = /window\.phase0Token=("[^"]+")/.exec(html)?.[1];
+    if (!token) await delay(50);
+  }
+  const secret = token && JSON.parse(token);
+  const deniedNoOrigin = await fetch(`${origin}/api/events`);
+  assert.equal(deniedNoOrigin.status, 403);
+  const deniedOrigin = await fetch(`${origin}/api/events`, { headers: { origin: 'http://evil.example', authorization: `Bearer ${secret}` } });
+  assert.equal(deniedOrigin.status, 403);
+  const deniedToken = await fetch(`${origin}/api/events`, { headers: { origin, authorization: 'Bearer wrong' } });
+  assert.equal(deniedToken.status, 403);
+  assert.doesNotMatch(output, /phase0Token|Bearer [A-Za-z0-9_-]+/);
+});

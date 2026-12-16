@@ -1,0 +1,11 @@
+{
+  "name": "mobile-local-ai-framework",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": ["packages/*", "apps/*"],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "test:unit": "npm run test --workspace @mobile-local-ai/json-rpc",
+    "test:integration": "npm run test --workspace @mobile-local-ai/diagnostics"
+  }
+}

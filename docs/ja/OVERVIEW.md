@@ -11,5 +11,9 @@ iPhone上のa-ShellでCodex App Serverを動かし、PWAから認証付き通信
 ## Phase 0
 CLI 0.160.0起動、ChatGPTログイン、Node/npm/Python、lg2 helpのみ確認済み。App Server起動・実推論・安全なファイル編集・Safari/PWA通信・再接続・オフライン保存を順に検証する。iOSのバックグラウンド制約は未検証。認証や隔離を省いて成功扱いにしない。実機結果を記録し、成立後にFramework本体へ進む。
 
+Windows側ではCLI 0.144.6（iPhoneの申告版0.160.0より古い）、Node v24.18.0、npm 11.16.0、Python 3.12.10を確認。Windows版CLIのhelp確認とTS/JSON Schema生成は成功。生成スキーマはWindows CLI固有で、iPhone版の証拠ではない。依存のないnpm workspace、JSON-RPCクライアント、loopback診断画面を追加した。診断画面の実推論やセキュリティ否定試験は未実施。詳細な計画・根拠は[英語正本](../PHASE0_PLAN.md)と[検証記録](../PHASE_0_VALIDATION.md)を参照。
+
+WindowsでApp ServerへのWebSocket接続とinitialize、利用可能モデルへの切替、無害な実推論、4件のテキスト差分受信が成功した。これはデスクトップ結果のみ。iPhoneの手順は[日英併記の実機Runbook](../PHASE_0_DEVICE_RUNBOOK.md)を参照。
+
 ## 開発順序
 診断→共通通信基盤→Studio Free→PWA生成→公開α→Pro自動化→公開/ホスティング→課金→広告→追加エージェント→ネイティブ製品化→Marketplace。日程は未確定。

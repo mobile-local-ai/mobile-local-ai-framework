@@ -25,6 +25,8 @@ Pre-alpha / Phase 0. Codex CLI 0.160.0 launches and ChatGPT authentication has s
 - [Roadmap](docs/ROADMAP.md)
 - [Japanese technical guide](docs/ja/OVERVIEW.md)
 - [Agent instructions](AGENTS.md)
+- [Phase 0 implementation plan and evidence](PHASE0_PLAN.md)
+- [Phase 0 iPhone device runbook](docs/PHASE_0_DEVICE_RUNBOOK.md)
 
 ## License
 
