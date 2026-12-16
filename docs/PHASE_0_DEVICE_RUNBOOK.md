@@ -4,7 +4,7 @@ Use this on the iPhone in a-Shell after the project files are available in a-She
 
 ## English
 
-1. Record iOS version (`Settings > General > About`), a-Shell version, and CLI version. In a-Shell run:
+1. Record iOS version (`Settings > General > About`) and a-Shell version. The supplied a-Shell output already confirms Codex CLI 0.160.0, Node v26.12.1, npm 11.20.0, Python 3.13.1+, and that the App Server/schema help commands exist. In a-Shell, run the help and version commands if the environment changes:
 
    ```sh
    codex --version
@@ -45,7 +45,7 @@ If App Server exits, Safari cannot load the loopback page, or a-Shell cannot spa
 
 プロジェクトをa-Shellから参照できる場所に用意してから実行します。認証トークンは貼り付けたり記録したりしないでください。両サービスは127.0.0.1だけで待ち受けます。`0.0.0.0`やiPhoneのLANアドレスへ変更しないでください。
 
-1. iOS（設定 > 一般 > 情報）、a-Shell、Codex CLIのバージョンを記録し、a-Shellで次を実行します。
+1. iOS（設定 > 一般 > 情報）とa-Shellのバージョンを記録します。共有されたa-Shell出力ではCodex CLI 0.160.0、Node v26.12.1、npm 11.20.0、Python 3.13.1+、App Serverとスキーマ生成helpの存在を確認済みです。環境に変更があれば次を再実行します。
 
    ```sh
    codex --version

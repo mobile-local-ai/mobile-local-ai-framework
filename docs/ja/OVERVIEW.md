@@ -13,6 +13,8 @@ CLI 0.160.0起動、ChatGPTログイン、Node/npm/Python、lg2 helpのみ確認
 
 Windows側ではCLI 0.144.6（iPhoneの申告版0.160.0より古い）、Node v24.18.0、npm 11.16.0、Python 3.12.10を確認。Windows版CLIのhelp確認とTS/JSON Schema生成は成功。生成スキーマはWindows CLI固有で、iPhone版の証拠ではない。依存のないnpm workspace、JSON-RPCクライアント、loopback診断画面を追加した。診断画面の実推論やセキュリティ否定試験は未実施。詳細な計画・根拠は[英語正本](../PHASE0_PLAN.md)と[検証記録](../PHASE_0_VALIDATION.md)を参照。
 
+iPhoneのa-Shell貼付出力でCodex CLI 0.160.0、Node v26.12.1、npm 11.20.0、Python 3.13.1+、App Serverおよびスキーマ生成helpの存在を確認。貼付出力はログイン開始までで完了結果を示していない。スキーマ生成とApp Server実行はこれから。
+
 WindowsでApp ServerへのWebSocket接続とinitialize、利用可能モデルへの切替、無害な実推論、4件のテキスト差分受信が成功した。これはデスクトップ結果のみ。iPhoneの手順は[日英併記の実機Runbook](../PHASE_0_DEVICE_RUNBOOK.md)を参照。
 
 ## 開発順序

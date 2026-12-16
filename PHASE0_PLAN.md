@@ -14,7 +14,7 @@ Status: in progress. The plan is staged so each result is tied to evidence from 
 
 - Windows: PowerShell 5.1, Windows 10.0.26300; Node v24.18.0, npm 11.16.0, Python 3.12.10, Codex CLI 0.144.6.
 - `codex app-server --help` advertises `stdio://` (default), `unix://`, `ws://IP:PORT` and `off`; WS auth flags are documented for non-loopback listeners. `generate-ts` and `generate-json-schema` exist and both generated artifacts successfully in an ignored temporary directory.
-- iPhone: user-reported CLI 0.160.0 launches and ChatGPT login succeeds. No iPhone App Server, inference, browser or lifecycle result has been observed in this environment.
+- iPhone (user-pasted a-Shell output, 2026-12-16): Codex CLI 0.160.0, Node v26.12.1, npm 11.20.0, Python 3.13.1+. `codex app-server --help`, `generate-ts --help`, and `generate-json-schema --help` confirm those commands and `--listen` options including `stdio://`, `unix://`, `ws://IP:PORT`, and `off`. The paste shows a login flow started but does not include its completion result. No iPhone schema generation, App Server start, inference, browser, or lifecycle result has been observed.
 - Official App Server docs describe WebSocket transport as experimental/unsupported and reject browser Origin headers at its HTTP health endpoints. Browser-to-server direct transport is therefore not assumed safe or supported; a same-origin authenticated bridge is the diagnostic design to evaluate.
 - GitHub Issues #1–#3 are open and cover device App Server startup/protocol, secure browser/workspace round trip, and iOS/PWA lifecycle respectively.
 

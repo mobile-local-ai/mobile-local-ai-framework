@@ -1,6 +1,6 @@
 # Phase 0: device feasibility gate
 
-Status: not passed. Record date, device/iOS/a-Shell versions, Codex version, exact commands, redacted outputs and pass/fail for each test. Initial user-reported iPhone evidence: Codex CLI 0.160.0 launches and ChatGPT login succeeds; App Server execution is not verified. Windows evidence and implementation plan are tracked in [PHASE0_PLAN.md](../PHASE0_PLAN.md). Windows is CLI 0.144.6, Node v24.18.0, npm 11.16.0, Python 3.12.10. App Server TS and JSON Schema generation both succeeded using this installed CLI; do not treat those artifacts as 0.160.0 schema.
+Status: not passed. Record date, device/iOS/a-Shell versions, Codex version, exact commands, redacted outputs and pass/fail for each test. User-pasted iPhone evidence: Codex CLI 0.160.0, Node v26.12.1, npm 11.20.0, Python 3.13.1+; App Server and schema-generation help are available. The pasted login command output shows login startup but not completion. App Server execution and inference are unverified. Windows evidence and implementation plan are tracked in [PHASE0_PLAN.md](../PHASE0_PLAN.md). Windows is CLI 0.144.6, Node v24.18.0, npm 11.16.0, Python 3.12.10. App Server TS and JSON Schema generation both succeeded using this installed CLI; do not treat those artifacts as 0.160.0 schema.
 
 ## Ordered tests
 1. Inspect `codex app-server --help`, `codex --version`, `relay --help` (if installed). Confirm supported transports and flags. Inspect help for schema generation; generate TS/JSON schema in a disposable directory if supported.
