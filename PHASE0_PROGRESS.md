@@ -1,0 +1,129 @@
+# Phase 0 Progress Report
+
+Last updated: 2026-12-16
+
+## Executive status
+
+**Phase 0 is blocked on iPhone process and browser transport feasibility. Do not start the full Studio implementation.** The Windows diagnostic path is implemented and passed desktop unit, security integration, App Server initialization, and a real harmless inference/streaming check. These results do not establish iPhone compatibility.
+
+## Confirmed results
+
+### Windows development environment
+
+- Windows 10.0.26300, PowerShell 5.1
+- Codex CLI 0.144.6; Node v24.18.0; npm 11.16.0; Python 3.12.10
+- Installed CLI help confirms App Server stdio, Unix socket and experimental WebSocket transports, plus TypeScript and JSON Schema generation commands.
+- Generated TypeScript bindings and JSON Schema using CLI 0.144.6. Those artifacts are version-specific and are not substitutes for the iPhone 0.160.0 schema.
+- A local authenticated diagnostic bridge completed `initialize`, `model/list`, `thread/start`, a harmless real inference turn, streamed text deltas, and `turn/completed` using a model returned by `model/list`.
+- `npm test`: 3 tests passed (2 JSON-RPC unit tests, 1 HTTP security integration test). No failures.
+
+### iPhone / a-Shell
+
+- User-reported environment: Codex CLI 0.160.0, Node v26.12.1, npm 11.20.0, Python 3.13.1+.
+- `codex app-server --help`, `generate-ts --help`, and `generate-json-schema --help` are available. CLI 0.160.0 TypeScript and JSON Schema generation succeeded; generated v1/v2 bindings were observed.
+- `lg2 clone` and `lg2 pull origin` succeeded. Use `lg2` for Git operations in a-Shell.
+- `npm install` in the repository succeeded: 2 packages added, 0 vulnerabilities.
+- Starting the Node bridge failed with `child_process.spawn EBUSY` when it tried to launch Codex.
+- `codex app-server daemon start` failed with: “this CLI has no complete local package”.
+- Starting `codex app-server --listen ws://127.0.0.1:4174` in the foreground produced no console output. Safari's `http://127.0.0.1:4174/readyz` remained on a loading indicator and returned no response. Returning to a-Shell showed no server messages; Ctrl+C returned the prompt.
+- `dash -c '... &'` did not return to the prompt. At the normal a-Shell prompt, a trailing `&` was passed to Codex and rejected as an unrecognized subcommand.
+- The listener startup result is **inconclusive**: available evidence cannot distinguish listener failure, iOS process suspension, or loopback/browser transport failure. No iPhone inference or Safari/PWA round trip succeeded.
+
+## Current implementation
+
+- npm workspaces with no external runtime dependencies.
+- Minimal JSON-RPC client with request correlation, notifications, timeouts and disconnect cleanup.
+- Diagnostic UI/bridge bound to loopback, using exact Origin checks and an in-memory bearer secret. Only harmless read-only inference start and interrupt actions are exposed; no arbitrary shell or filesystem API exists.
+- `APP_SERVER_EXTERNAL=1` mode avoids Node child-process spawning, but requires a separately running App Server. A supported way to run both on iPhone has not been found.
+- a-Shell `newWindow` is iPad-only, so the two-window workaround does not apply to the iPhone.
+
+## Gate status
+
+| Gate | Status | Evidence |
+| --- | --- | --- |
+| Windows help/schema generation | Passed | CLI 0.144.6 help and generated artifacts |
+| Windows App Server initialize | Passed | Real WebSocket round trip |
+| Windows inference and streaming | Passed | Harmless real turn completed with streamed deltas |
+| Unit and security integration tests | Passed | `npm test`, 3/3 |
+| iPhone CLI 0.160.0 schema generation | Passed | User observed generated TS, JSON Schema and v1/v2 outputs |
+| iPhone workspace setup | Passed | `npm install`, 0 vulnerabilities |
+| iPhone App Server listener | Inconclusive | Foreground command silent; Safari `/readyz` did not respond |
+| iPhone Safari/PWA authenticated bridge | Blocked | No supported concurrent App Server + Node process arrangement |
+| iPhone inference, approvals, interrupt, reconnect | Not tested | Browser bridge did not connect |
+| File boundary, background lifecycle, PWA persistence, lg2 commit | Not tested | Remain device gate items |
+
+## Next engineering decision
+
+Investigate a supported iPhone architecture that can keep the App Server and authenticated browser bridge available while Safari is foregrounded. Candidate directions must be verified against a-Shell/iOS capabilities before implementation. If no supported local arrangement exists, revise the product architecture before Phase 1; do not weaken origin/authentication or expose the listener to LAN as a workaround.
+
+## Repository and issue tracking
+
+- Snapshot base revision: `5b3d18d` (`docs: record blocked iPhone App Server transport`). This report summarizes that state; subsequent progress should update this file.
+- Issues #1 and #2 record the App Server and browser transport blocker; Issue #3 remains open for iOS lifecycle, PWA persistence and `lg2` device validation.
+- Detailed references: [implementation plan](PHASE0_PLAN.md), [validation record](docs/PHASE_0_VALIDATION.md), [device runbook](docs/PHASE_0_DEVICE_RUNBOOK.md), [architecture](docs/ARCHITECTURE.md).
+
+---
+
+# Phase 0 進捗報告（日本語）
+
+更新日: 2026-12-16
+
+## 現状
+
+**iPhone上のプロセス実行とブラウザ通信の成立性が未確認のため、Phase 0はブロック中です。Studio本体の本格実装には進みません。** Windows版の診断経路は実装済みで、デスクトップ上の単体テスト、セキュリティ統合テスト、App Server初期化、無害な実推論とストリーミングに成功しました。これらはiPhone互換性の証拠ではありません。
+
+## 確認済みの結果
+
+### Windows開発環境
+
+- Windows 10.0.26300、PowerShell 5.1
+- Codex CLI 0.144.6、Node v24.18.0、npm 11.16.0、Python 3.12.10
+- App Serverのhelpでstdio、Unix socket、実験的WebSocket、TypeScript/JSON Schema生成コマンドを確認。
+- CLI 0.144.6からTypeScript bindingsとJSON Schemaを生成。CLIごとにスキーマが異なるため、iPhoneの0.160.0用スキーマの代用にはなりません。
+- loopback上の認証付き診断ブリッジから`initialize`、`model/list`、`thread/start`を行い、無害な実推論、ストリーミング差分、`turn/completed`を確認。
+- `npm test`: 3件成功（JSON-RPC単体2件、HTTPセキュリティ統合1件）、失敗なし。
+
+### iPhone / a-Shell
+
+- 申告された環境: Codex CLI 0.160.0、Node v26.12.1、npm 11.20.0、Python 3.13.1+。
+- App Serverとスキーマ生成のhelpを確認。CLI 0.160.0のTypeScript/JSON Schema生成に成功し、v1/v2 bindingsを確認。
+- a-ShellではGitの代わりに`lg2`を使用。`lg2 clone`と`lg2 pull origin`は成功。
+- リポジトリ内の`npm install`は成功（2 packages、脆弱性報告0件）。
+- Node診断ブリッジ起動時、Codex子プロセス生成で`child_process.spawn EBUSY`。
+- `codex app-server daemon start`は「this CLI has no complete local package」で失敗。
+- フォアグラウンドの`codex app-server --listen ws://127.0.0.1:4174`は無出力。Safariで`http://127.0.0.1:4174/readyz`を開くと読み込み中のまま応答なし。a-Shellへ戻っても出力はなく、Ctrl+Cでプロンプトに戻る。
+- `dash -c '... &'`はプロンプトに戻らず、標準プロンプトの末尾`&`はCodexに渡されて未対応subcommandとなった。
+- 待受の成否は**未確定**。待受失敗、iOSのプロセス一時停止、loopback/ブラウザ通信障害を現在の証拠から区別できません。iPhoneでの推論やSafari/PWA往復は成功していません。
+
+## 現在の実装
+
+- 外部ランタイム依存のないnpm workspaces。
+- request相関、通知、timeout、切断処理を備えた最小JSON-RPCクライアント。
+- loopback限定の診断UI/ブリッジ。厳密なOrigin検証とメモリ内Bearer secretを使用。公開操作は無害なread-only推論開始と中断のみで、任意shell/file APIはありません。
+- `APP_SERVER_EXTERNAL=1`でNodeからApp Serverをspawnしないモードがありますが、別App Serverの起動が必要です。iPhoneで両プロセスを動かすサポート済み方式は未確認。
+- a-Shellの`newWindow`はiPad向けのため、iPhoneの2ウィンドウ回避策には使えません。
+
+## Phase 0ゲート
+
+| 項目 | 状態 | 根拠 |
+| --- | --- | --- |
+| Windows help/schema生成 | 成功 | CLI 0.144.6でhelpと生成物を確認 |
+| Windows App Server初期化 | 成功 | 実WebSocket通信 |
+| Windows推論・streaming | 成功 | 無害な実turnと差分受信 |
+| 単体・セキュリティ統合テスト | 成功 | `npm test`、3/3 |
+| iPhone CLI 0.160.0 schema生成 | 成功 | TS、JSON Schema、v1/v2出力を実機で確認 |
+| iPhone workspaceセットアップ | 成功 | `npm install`、脆弱性0件 |
+| iPhone App Server待受 | 未確定 | foreground起動は無出力、Safari `/readyz`無応答 |
+| iPhone Safari/PWA認証付き往復 | ブロック | App ServerとNodeを同時に動かす手段なし |
+| iPhone推論・承認・中断・再接続 | 未検証 | Browser bridge未接続 |
+| ファイル境界、バックグラウンド、PWA永続性、lg2 commit | 未検証 | 実機ゲートとして残存 |
+
+## 次の技術判断
+
+SafariをフォアグラウンドにしたままApp Serverと認証付きブリッジを利用できる、iPhoneでサポートされた構成を調査します。候補はa-Shell/iOSの実機能力を確認してから評価します。ローカル構成が成立しない場合はPhase 1へ進む前に製品アーキテクチャを見直します。回避のためOrigin/認証を弱めたり、LANへ公開したりしません。
+
+## リポジトリとIssue
+
+- 本報告の基準revision: `5b3d18d`（`docs: record blocked iPhone App Server transport`）。以後の進捗に合わせて本ファイルを更新。
+- Issue #1・#2にApp Server/ブラウザ通信のブロッカーを記録。Issue #3はiOSライフサイクル、PWA永続性、`lg2`実機検証のため未完了。
+- 詳細: [実装計画](PHASE0_PLAN.md)、[検証記録](docs/PHASE_0_VALIDATION.md)、[実機手順](docs/PHASE_0_DEVICE_RUNBOOK.md)、[アーキテクチャ](docs/ARCHITECTURE.md)。
