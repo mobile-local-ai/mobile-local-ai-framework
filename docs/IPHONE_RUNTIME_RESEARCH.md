@@ -1,0 +1,52 @@
+# iPhone Runtime Host Research (Phase 0B)
+
+Status: research in progress, 2026-12-16. English is canonical. No iPhone candidate has passed the feasibility gate.
+
+## Decision
+
+Keep Codex App Server as the primary agent interface and keep full Studio implementation gated. Investigate an explicit Runtime Host and UI Host boundary without changing the product's local-first direction. The Studio UI may be hosted by a-Shell's internal browser, Safari, an installed PWA, Capacitor or Electron; generated user applications remain independent of the Studio host. This is an architecture option, not a validated implementation.
+
+## Evidence and limits
+
+| Candidate | Upstream evidence | What remains unverified on the owner's iPhone |
+| --- | --- | --- |
+| `internalbrowser` | The a-Shell maintainer described opening a WebView in an a-Shell window so a server can keep running while the page is shown. The same discussion says the server/client need both apps foreground if using Safari. [Issue #707](https://github.com/holzschu/a-shell/issues/707) | Installed app/version availability; Node HTTP listener and internal browser round trip; whether Codex remains responsive; WebSocket, inference and reconnect. |
+| Node `child_process` | Current upstream Node port dispatches a-Shell commands through `ios_system`, not OS `fork`; only one child command at a time is supported and another can return `EBUSY`. Detached children, IPC/fork, arbitrary executables and child signal delivery are unsupported. Upstream records a physical-iPhone test of the port in a-Shell mini 2.2.2, but says the full app was not physically tested. [Node README](https://github.com/holzschu/a-shell/blob/master/node/README.md) | Whether installed build contains that port; direct `echo` and `codex --version` spawn outcomes; nested Codex startup and cleanup. |
+| ShellWorkers | Current upstream README documents up to ten dedicated non-UI worker extensions in a-Shell mini on iOS 26+, gated by app build/settings and worker count. It explicitly says device memory, background behavior and App Store acceptance need separate qualification. [a-Shell README](https://github.com/holzschu/a-shell) | Whether a released installed build exposes workers, user-accessible command routing, Codex availability in a worker, and server lifecycle. Native `ashell_pane_spawn` is an app API; do not assume shell users can invoke it directly. |
+| Embedded Herdr | Current upstream says Herdr is embedded in mini, each pane runs a shell in a worker; one embedded instance at a time; no detached background server or desktop IPC. Physical-device and background behavior remain separately unqualified. [Herdr README](https://github.com/holzschu/a-shell/blob/master/Herdr/README.md) | Installed app availability, command help, multiple concurrent pane processes, App Server protocol and browser behavior. |
+| `relay` | Upstream offers remote command dispatch with token and optional mTLS, but its endpoint executes commands with the app's permissions, runs commands serially and offers no execution timeout/client cancellation. It does not grant background time. [a-Shell README](https://github.com/holzschu/a-shell) | Not prioritized for the local browser bridge. Do not expose or adopt as an unauthenticated shell API. |
+
+The App Store listing currently shows full a-Shell 2.4.0 and mini 2.3.2. This does not establish that the owner's installation has those versions or that current `master` features are present in either release. [a-Shell App Store](https://apps.apple.com/us/app/a-shell/id1473805438), [a-Shell mini App Store](https://apps.apple.com/ca/app/a-shell-mini/id1543537943).
+
+## Candidate diagnostic
+
+`apps/diagnostics/src/internal-browser-probe.js` binds only to `127.0.0.1`, serves a static, credential-free page plus `/readyz`, then asks `internalbrowser` to open it. It has no filesystem, shell, Codex or authentication endpoint. On a-Shell builds where the Node child dispatch is restricted, it may fail with `EBUSY`; record that as a runtime result, not a protocol result.
+
+Run from the repository root in a-Shell:
+
+```sh
+node apps/diagnostics/src/internal-browser-probe.js
+```
+
+Pass requires the in-app page to render and `/readyz` to return JSON status `ok`, while the command invocation and prompt behavior are recorded. If a-Shell does not resolve `internalbrowser` as a child command, note the error and stop. The candidate does not launch Codex App Server.
+
+## Device experiment matrix
+
+| Experiment | Command/action | Separate observations |
+| --- | --- | --- |
+| Versions/catalogue | `codex --version`, `node --version`, `npm --version`, `python3 --version`, `help -l`, `uname -a` | iOS version from Settings; full or mini app name/version from Settings/App Store. Avoid account or device identifiers. |
+| Child dispatch baseline | `node -e 'const {spawn}=require("node:child_process"); const p=spawn("echo",["hello"]); p.stdout.on("data",d=>console.log(d.toString())); p.on("error",e=>console.error(e.code)); p.on("close",c=>console.log("exit",c));'` | Output, `error` code, exit code, whether prompt returns. |
+| Codex child dispatch | Same script with `spawn("codex",["--version"])`; attach stdout and stderr handlers. | Distinguish command lookup, EBUSY and Codex runtime errors. |
+| Internal browser | Run the probe above; inspect page; swipe back. | Listener response, page load, prompt return, Ctrl+C behavior. |
+| Candidate commands | `internalbrowser --help`, `herdr --help`, `relay --help` individually | Missing commands are useful evidence; do not infer support from current upstream master. |
+| App Server | `codex app-server --listen ws://127.0.0.1:4174` | Record process output and prompt; do not treat a silent foreground as a ready listener. Stop with Ctrl+C. |
+
+Do not run concurrent server experiments until the single-process probe is understood. Keep listeners on loopback. Never use `codex exec`, disable authentication/origin checks, expose a LAN listener, or send a secret in a URL. For any future App Server UI test, use the generated schema for the exact CLI version and record initialization, inference, streaming, interrupt and reconnect independently.
+
+## Current result
+
+Previously reported iPhone findings remain: Codex CLI 0.160.0 schema generation and `npm install` succeeded; bridge launch attempting to spawn Codex failed with `EBUSY`; App Server foreground plus Safari `/readyz` produced no response; daemon start reported an incomplete local package. These observations do not distinguish listener startup, app suspension or browser transport. No new device run has yet been reported for the candidate matrix above.
+
+## Gate
+
+Phase 0B passes only after the actual iPhone and installed app versions demonstrate a supported way to keep the App Server and local UI reachable, initialize the actual version's protocol, complete harmless authenticated inference with streamed events, interrupt and reconnect, and preserve security boundaries. Desktop and upstream simulator results do not substitute for that evidence.

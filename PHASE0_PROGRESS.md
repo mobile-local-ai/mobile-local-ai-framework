@@ -127,3 +127,17 @@ SafariをフォアグラウンドにしたままApp Serverと認証付きブリ�
 - 本報告の基準revision: `5b3d18d`（`docs: record blocked iPhone App Server transport`）。以後の進捗に合わせて本ファイルを更新。
 - Issue #1・#2にApp Server/ブラウザ通信のブロッカーを記録。Issue #3はiOSライフサイクル、PWA永続性、`lg2`実機検証のため未完了。
 - 詳細: [実装計画](PHASE0_PLAN.md)、[検証記録](docs/PHASE_0_VALIDATION.md)、[実機手順](docs/PHASE_0_DEVICE_RUNBOOK.md)、[アーキテクチャ](docs/ARCHITECTURE.md)。
+
+## Phase 0B update — 2026-12-16
+
+The project owner proposed investigating a-Shell `internalbrowser`, Node `child_process`, mini-only ShellWorkers and Herdr before concluding that iPhone hosting is infeasible. Official upstream documentation and maintainer discussion were reviewed. A loopback-only, credential-free internal-browser probe was added at `apps/diagnostics/src/internal-browser-probe.js`; the bilingual device runbook now separates command dispatch, browser rendering, listener behavior and App Server protocol tests. Research is recorded in `docs/IPHONE_RUNTIME_RESEARCH.md` and its Japanese companion. Proposed Runtime Host/UI Host separation is recorded in ADR 0002.
+
+Important qualifications: current upstream Node documentation says only one child command can run at a time and another may return `EBUSY`; physical iPhone Node qualification cited upstream is for a-Shell mini, while full a-Shell physical integration is unverified. ShellWorkers and embedded Herdr are mini/iOS/build dependent, and neither guarantees unlimited background execution. Current App Store listings alone do not establish installed-device capability. These are upstream claims; none is an experiment performed on the owner's phone.
+
+No new iPhone test has been reported. The device feasibility gate remains blocked. The next device pass should first record iOS/a-Shell edition and versions, then run the echo and Codex child-process tests, then the internal-browser probe. Only after those results should App Server transport be re-attempted. See `docs/PHASE_0_DEVICE_RUNBOOK.md`.
+
+### 日本語補足
+
+提案を受け、a-Shellの`internalbrowser`、Node `child_process`、mini版限定のShellWorkersとHerdrを上流資料で調査しました。認証情報を含まないloopback限定の内蔵ブラウザ診断を追加し、実機手順とADR 0002を更新しました。上流Node資料では子コマンドの同時実行は1つに制限され、次の起動が`EBUSY`になる場合があります。上流の実機iPhone検証はa-Shell miniを対象とし、通常版の実機統合は未検証とされています。ShellWorkers/Herdrはmini・iOS・ビルド条件に依存し、無制限のバックグラウンド動作も保証しません。これらは上流資料であり、利用者の端末での検証結果ではありません。
+
+候補を含め、今回新たなiPhone実機結果はまだありません。Phase 0の実機ゲートは未通過です。まずiOSとa-Shellの版を記録し、echo/Codex子起動、内蔵ブラウザ診断を順に実施してからApp Server通信を再試行します。

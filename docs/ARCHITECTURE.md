@@ -8,6 +8,8 @@ Enable a user to describe, build, test and run a personal application on a phone
 ## Architecture
 PWA UI (React/Ionic/TypeScript proposed) -> authenticated transport -> JSON-RPC client -> Codex App Server -> authorized workspace. Prefer direct loopback WebSocket if supported and safe; otherwise a minimal authenticated bridge using a verified supported transport. Do not assume a-Shell background execution or process spawning. Serve UI and bridge from one trusted local origin when practical. Preview generated applications on an isolated origin or sandbox; never grant preview code access to Studio credentials or bridge.
 
+Runtime Host and UI Host are separate proposed boundaries. Runtime candidates include a-Shell, a-Shell mini and desktop; UI candidates include a-Shell internal browser, Safari, installed PWA, Capacitor and Electron. This is not yet a product commitment: Phase 0B must prove a supported iPhone runtime and browser lifecycle before full Studio work. Generated user applications remain independent of the Studio UI host. See [ADR 0002](adr/0002-runtime-and-ui-hosts.md) and the [Phase 0B research](IPHONE_RUNTIME_RESEARCH.md).
+
 ## Repository plan
 apps/studio, apps/diagnostics; packages/core, ui, storage, transport, json-rpc, agent-api, agent-codex, shell-bridge, native-bridge, filesystem, git, editor, terminal, preview, wasm, pwa, monetization-api; bridge/a-shell; shortcuts; templates/pwa-basic, pwa-react, pwa-wasm, capacitor-basic; tests/unit, integration, device. Create packages only when justified by a working vertical slice. npm scope @mobile-local-ai. Pro consumes versioned public packages, never the reverse.
 
