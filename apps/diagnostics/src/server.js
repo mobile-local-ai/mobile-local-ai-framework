@@ -16,13 +16,19 @@ let threadId;
 let turnId;
 let availableModel;
 
-const appServerCommand = process.platform === 'win32' ? 'cmd.exe' : (process.env.CODEX_BIN || 'codex');
-const appServerArgs = process.platform === 'win32'
-  ? ['/d', '/s', '/c', `codex.cmd app-server --listen ws://${host}:${appServerPort}`]
-  : ['app-server', '--listen', `ws://${host}:${appServerPort}`];
-const appServer = spawn(appServerCommand, appServerArgs, { stdio: 'ignore', windowsHide: true });
-appServer.on('error', () => console.error('Could not start Codex App Server. Check CODEX_BIN and CLI installation.'));
-appServer.on('exit', (code) => console.error(`Codex App Server exited (${code ?? 'signal'}).`));
+const appServerExternal = process.env.APP_SERVER_EXTERNAL === '1';
+let appServer;
+if (!appServerExternal) {
+  const appServerCommand = process.platform === 'win32' ? 'cmd.exe' : (process.env.CODEX_BIN || 'codex');
+  const appServerArgs = process.platform === 'win32'
+    ? ['/d', '/s', '/c', `codex.cmd app-server --listen ws://${host}:${appServerPort}`]
+    : ['app-server', '--listen', `ws://${host}:${appServerPort}`];
+  appServer = spawn(appServerCommand, appServerArgs, { stdio: 'ignore', windowsHide: true });
+  appServer.on('error', () => console.error('Could not start Codex App Server. Check CODEX_BIN and CLI installation.'));
+  appServer.on('exit', (code) => console.error(`Codex App Server exited (${code ?? 'signal'}).`));
+} else {
+  console.log('Using externally managed Codex App Server on loopback.');
+}
 
 function enqueue(event) {
   events.push({ id: nextEvent++, event });
@@ -105,5 +111,5 @@ const server = createServer(async (req, res) => {
 const browserScript = `let cursor=0;const log=document.querySelector('#events');const status=document.querySelector('#status');async function api(path,options={}){const r=await fetch(path,{...options,headers:{authorization:'Bearer '+window.phase0Token,'content-type':'application/json',...(options.headers||{})}});const data=await r.json();if(!r.ok)throw Error(data.error||r.status);return data}async function poll(){try{const rows=await api('/api/events?after='+cursor);for(const row of rows){cursor=row.id;log.textContent+=JSON.stringify(row.event)+'\\n';if(row.event.method==='bridge/connected')status.textContent='Connected and initialized';if(row.event.method==='bridge/disconnected')status.textContent='Disconnected; reconnecting';if(row.event.method==='bridge/error')status.textContent=row.event.params.message}}catch(e){status.textContent=e.message}setTimeout(poll,700)}poll();document.querySelector('#turn').onclick=async()=>{try{await api('/api/action',{method:'POST',body:JSON.stringify({action:'start',text:document.querySelector('#prompt').value})})}catch(e){status.textContent=e.message}};document.querySelector('#interrupt').onclick=async()=>{try{await api('/api/action',{method:'POST',body:JSON.stringify({action:'interrupt'})})}catch(e){status.textContent=e.message}};`;
 
 server.listen(port, host, () => console.log(`Diagnostics UI listening at http://${host}:${port} (session credential remains in browser memory only).`));
-function shutdown() { server.close(); appServer.kill(); socket?.close(); }
+function shutdown() { server.close(); appServer?.kill(); socket?.close(); }
 process.on('SIGINT', shutdown); process.on('SIGTERM', shutdown);

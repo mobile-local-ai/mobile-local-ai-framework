@@ -12,7 +12,7 @@ async function freePort() {
 
 test('loopback UI rejects missing credentials and untrusted origins', async (t) => {
   const port = await freePort(); let appPort = await freePort(); while (appPort === port) appPort = await freePort();
-  const child = spawn(process.execPath, ['src/server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(port), APP_SERVER_PORT: String(appPort) }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+  const child = spawn(process.execPath, ['src/server.js'], { cwd: new URL('..', import.meta.url), env: { ...process.env, PORT: String(port), APP_SERVER_PORT: String(appPort), APP_SERVER_EXTERNAL: '1' }, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
   t.after(() => child.kill());
   let output = '';
   child.stdout.setEncoding('utf8'); child.stdout.on('data', (chunk) => { output += chunk; });

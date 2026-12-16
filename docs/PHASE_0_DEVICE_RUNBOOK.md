@@ -25,13 +25,21 @@ Use this on the iPhone in a-Shell after the project files are available in a-She
    npm install
    ```
 
-3. Start the diagnostic app in the foreground:
+3. App Server and Node must run in separate a-Shell windows because iOS may reject Node child-process spawning. Open a second a-Shell window (the app's `newWindow` command opens one), then in the App Server window run:
 
    ```sh
+   codex app-server --listen ws://127.0.0.1:4174
+   ```
+
+   Leave it in the foreground. In the other window, return to the repository and start the bridge in external-server mode:
+
+   ```sh
+   cd ~/Documents/mobile-local-ai/mobile-local-ai-framework.git
+   export APP_SERVER_EXTERNAL=1
    npm run start --workspace @mobile-local-ai/diagnostics
    ```
 
-   It should report `http://127.0.0.1:4173`. Open that exact URL in Safari on the same iPhone. Keep a-Shell in the foreground for the first pass. The app starts App Server on `127.0.0.1:4174`, initializes it, queries `model/list`, and displays server events.
+   It should report `http://127.0.0.1:4173`. Open that exact URL in Safari on the same iPhone. Keep both a-Shell windows active and the bridge window foregrounded for the first pass. The bridge connects to App Server at `127.0.0.1:4174`, initializes it, queries `model/list`, and displays server events.
 
 4. Press **Start inference turn** once. Record whether text deltas arrive and whether the final status is `completed`. Test **Interrupt active turn** with a deliberately longer harmless request. Do not ask the agent to run commands or modify files in this initial pass.
 
@@ -66,13 +74,21 @@ If App Server exits, Safari cannot load the loopback page, or a-Shell cannot spa
    npm install
    ```
 
-3. a-Shellで診断アプリをフォアグラウンド起動します。
+3. iOSではNodeの子プロセス起動が拒否される場合があるため、App ServerとNodeを別々のa-Shellウィンドウで起動します。2つ目のa-Shellウィンドウを開き（`newWindow`コマンドで新規ウィンドウを開けます）、App Server用ウィンドウで次を実行します。
 
    ```sh
+   codex app-server --listen ws://127.0.0.1:4174
+   ```
+
+   フォアグラウンドのままにします。もう一方のウィンドウでリポジトリへ移動し、外部App Serverモードでブリッジを起動します。
+
+   ```sh
+   cd ~/Documents/mobile-local-ai/mobile-local-ai-framework.git
+   export APP_SERVER_EXTERNAL=1
    npm run start --workspace @mobile-local-ai/diagnostics
    ```
 
-   `http://127.0.0.1:4173`と表示されたら、同じiPhoneのSafariでそのURLを開きます。最初はa-Shellをフォアグラウンドに保ちます。App Serverは`127.0.0.1:4174`で起動し、初期化と`model/list`取得後にイベントを表示します。
+   `http://127.0.0.1:4173`と表示されたら、同じiPhoneのSafariでそのURLを開きます。最初は両a-Shellウィンドウを動作させ、ブリッジ側をフォアグラウンドに保ちます。ブリッジが`127.0.0.1:4174`のApp Serverへ接続し、初期化と`model/list`取得後にイベントを表示します。
 
 4. **Start inference turn**を一度押し、ストリーミング差分と最終状態`completed`を記録します。長めの無害な依頼で**Interrupt active turn**も試します。初回はコマンド実行やファイル変更を依頼しないでください。
 
