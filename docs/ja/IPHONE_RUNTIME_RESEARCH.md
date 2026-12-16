@@ -22,13 +22,13 @@ App Storeの現在の掲載は通常版a-Shell 2.4.0、mini 2.3.2です。ただ
 
 `apps/diagnostics/src/internal-browser-probe.js`は`127.0.0.1`だけに待ち受け、認証情報を含まない静的ページと`/readyz`を提供してから、`internalbrowser`を開きます。ファイル操作、シェルAPI、Codex、認証エンドポイントはありません。a-ShellのNode子プロセス制約により`EBUSY`となる場合は、プロトコルではなくランタイム結果として記録します。
 
-a-Shellのリポジトリルートで実行します。
+a-Shellでリポジトリルートから`-e`動的importで実行します。実機のNodeでは`node -e`は動作しましたが、スクリプトパスを直接指定すると`node: command not found`になりました。
 
 ```sh
-node apps/diagnostics/src/internal-browser-probe.js
+node -e 'import("./apps/diagnostics/src/internal-browser-probe.js").catch(e=>console.log("import error:",e.code,e.message))'
 ```
 
-合格条件は、内蔵ブラウザでページが表示され、`/readyz`が`ok`を返すことです。コマンドの終了とプロンプトの挙動も記録します。子コマンドとして`internalbrowser`を解決できない場合は、エラーを記録して終了します。この診断ツールはCodex App Serverを起動しません。
+利用者のiPhoneでは、動的importが診断を開始し、`internalbrowser`は空白のWebViewを開いて終了コード0ですぐに戻りました。最初の診断実装は子コマンド終了を受けてHTTPサーバーを停止していました。この診断側のライフサイクル不具合を修正し、スワイプでターミナルへ戻ってCtrl+Cを押すまで待受を維持するようにしました。実機での修正版は未確認です。合格条件は内蔵ブラウザでページが表示され、`/readyz`が`ok`を返すことです。プロンプトと停止挙動も記録します。この診断はCodex App Serverを起動しません。
 
 ## 実機テスト項目
 

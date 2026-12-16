@@ -22,13 +22,13 @@ The App Store listing currently shows full a-Shell 2.4.0 and mini 2.3.2. This do
 
 `apps/diagnostics/src/internal-browser-probe.js` binds only to `127.0.0.1`, serves a static, credential-free page plus `/readyz`, then asks `internalbrowser` to open it. It has no filesystem, shell, Codex or authentication endpoint. On a-Shell builds where the Node child dispatch is restricted, it may fail with `EBUSY`; record that as a runtime result, not a protocol result.
 
-Run from the repository root in a-Shell:
+Run from the repository root in a-Shell using `-e` dynamic import. The installed Node accepts `node -e`; direct script-path invocation returned `node: command not found` in the first device attempt.
 
 ```sh
-node apps/diagnostics/src/internal-browser-probe.js
+node -e 'import("./apps/diagnostics/src/internal-browser-probe.js").catch(e=>console.log("import error:",e.code,e.message))'
 ```
 
-Pass requires the in-app page to render and `/readyz` to return JSON status `ok`, while the command invocation and prompt behavior are recorded. If a-Shell does not resolve `internalbrowser` as a child command, note the error and stop. The candidate does not launch Codex App Server.
+Observed on the owner's iPhone: dynamic import started the probe, `internalbrowser` opened a blank WebView, and its command returned exit status 0 immediately. The first probe version then closed its HTTP server on that child exit; that was a diagnostic lifecycle bug. The probe now keeps serving until the user swipes back and presses Ctrl+C. This correction has not yet been re-tested on device. Pass requires the in-app page to render and `/readyz` to return JSON status `ok`, with prompt and shutdown behavior recorded. The candidate does not launch Codex App Server.
 
 ## Device experiment matrix
 

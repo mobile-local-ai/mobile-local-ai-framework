@@ -42,13 +42,13 @@ Record each output, spawn error code, exit code and whether the prompt returned.
 
 ### C. Test the internal browser loopback path
 
-From the repository root, run:
+From the repository root, use `-e` dynamic import. Direct script-path invocation returned `node: command not found` on the current device, while `node -e` worked:
 
 ```sh
-node apps/diagnostics/src/internal-browser-probe.js
+node -e 'import("./apps/diagnostics/src/internal-browser-probe.js").catch(e=>console.log("import error:",e.code,e.message))'
 ```
 
-The probe binds to loopback only, serves a static page and `/readyz`, then invokes `internalbrowser`. It carries no credentials and has no file or shell API. Record whether the page appears, whether `/readyz` shows `status: ok`, whether the prompt returns while the page is visible, and whether swiping back returns to the terminal. A spawn error (including `EBUSY` or `ENOENT`) is a probe result; stop and record it.
+The probe binds to loopback only, serves a static page and `/readyz`, then invokes `internalbrowser`. It carries no credentials and has no file or shell API. The first device attempt opened a blank WebView because `internalbrowser` returned immediately and the initial probe then stopped its server. The probe now stays active after that child command returns. Record whether the page appears, whether `/readyz` shows `status: ok`, and whether swiping back returns to the terminal; press Ctrl+C there to stop the server. A spawn error (including `EBUSY` or `ENOENT`) is a probe result; stop and record it.
 
 ### D. Re-test App Server only after the probes
 
@@ -119,10 +119,10 @@ node -e 'const {spawn}=require("node:child_process"); const p=spawn("codex",["--
 リポジトリのルートから実行します。
 
 ```sh
-node apps/diagnostics/src/internal-browser-probe.js
+node -e 'import("./apps/diagnostics/src/internal-browser-probe.js").catch(e=>console.log("import error:",e.code,e.message))'
 ```
 
-この診断はloopbackだけで待ち受け、静的ページと`/readyz`を提供してから`internalbrowser`を起動します。認証情報を含まず、ファイル操作やシェルAPIもありません。ページが表示されるか、`/readyz`が`status: ok`か、ページ表示中にプロンプトが戻るか、スワイプでターミナルへ戻れるかを記録します。`EBUSY`や`ENOENT`を含むspawnエラーも結果です。記録したら停止してください。
+この診断はloopbackだけで待ち受け、静的ページと`/readyz`を提供してから`internalbrowser`を起動します。認証情報を含まず、ファイル操作やシェルAPIもありません。初回の実機実行では、`internalbrowser`がすぐ終了したため診断サーバーも停止し、空白ページになりました。修正版は子コマンド終了後も待受を継続します。ページが表示されるか、`/readyz`が`status: ok`かを確認し、スワイプでターミナルへ戻ってCtrl+Cで停止してください。修正版はまだ実機未確認です。`EBUSY`や`ENOENT`を含むspawnエラーも記録してください。
 
 ### D. 上記テスト後にApp Serverを再確認
 

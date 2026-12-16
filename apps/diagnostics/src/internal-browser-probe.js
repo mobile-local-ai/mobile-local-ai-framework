@@ -30,8 +30,8 @@ server.listen(port, host, () => {
     server.close(() => { process.exitCode = 1; });
   });
   browser.on('close', (code) => {
-    console.log(`internalbrowser exited (${code ?? 'signal'}); stopping probe server.`);
-    server.close();
+    console.log(`internalbrowser command returned (${code ?? 'signal'}); probe server remains active.`);
+    console.log('Swipe back to the terminal and press Ctrl+C to stop the probe server.');
   });
 });
 

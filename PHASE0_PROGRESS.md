@@ -136,8 +136,12 @@ Important qualifications: current upstream Node documentation says only one chil
 
 No new iPhone test has been reported. The device feasibility gate remains blocked. The next device pass should first record iOS/a-Shell edition and versions, then run the echo and Codex child-process tests, then the internal-browser probe. Only after those results should App Server transport be re-attempted. See `docs/PHASE_0_DEVICE_RUNBOOK.md`.
 
+### Device follow-up
+
+The owner confirmed iOS 27.2 (iPhone18,5), Codex CLI 0.160.0, Node v26.12.1, npm 11.20.0 and Python 3.13.1+. The command catalogue includes `codex`, `internalbrowser`, `node` and `relay`, but not `herdr`. `node -e` succeeded; Node `child_process` successfully ran `echo` and `codex --version`, both with exit status 0. Direct script-path invocation returned `node: command not found`, while `node -e` dynamic import of the probe did execute. The internal browser opened a blank WebView. Device output then showed `internalbrowser exited (0); stopping probe server.` The probe had a lifecycle bug: it closed the HTTP server when the `internalbrowser` command returned. The diagnostic now keeps the loopback listener alive after that return; the correction is pending another device run. This evidence narrows the previous `EBUSY` and browser issue but does not validate HTTP rendering, App Server or AI inference.
+
 ### 日本語補足
 
 提案を受け、a-Shellの`internalbrowser`、Node `child_process`、mini版限定のShellWorkersとHerdrを上流資料で調査しました。認証情報を含まないloopback限定の内蔵ブラウザ診断を追加し、実機手順とADR 0002を更新しました。上流Node資料では子コマンドの同時実行は1つに制限され、次の起動が`EBUSY`になる場合があります。上流の実機iPhone検証はa-Shell miniを対象とし、通常版の実機統合は未検証とされています。ShellWorkers/Herdrはmini・iOS・ビルド条件に依存し、無制限のバックグラウンド動作も保証しません。これらは上流資料であり、利用者の端末での検証結果ではありません。
 
-候補を含め、今回新たなiPhone実機結果はまだありません。Phase 0の実機ゲートは未通過です。まずiOSとa-Shellの版を記録し、echo/Codex子起動、内蔵ブラウザ診断を順に実施してからApp Server通信を再試行します。
+追加実機結果：iOS 27.2（iPhone18,5）、Codex CLI 0.160.0、Node v26.12.1、npm 11.20.0、Python 3.13.1+。コマンド一覧には`codex`、`internalbrowser`、`node`、`relay`があり、`herdr`はありません。`node -e`は動作し、Nodeの`child_process`から`echo`と`codex --version`をそれぞれ終了コード0で起動できました。Nodeスクリプトパスの直接実行は`node: command not found`でしたが、`node -e`からの動的importは動作しました。内蔵ブラウザは空白で、ログには`internalbrowser exited (0); stopping probe server.`と表示されました。診断コードが内蔵ブラウザコマンドの終了時にHTTPサーバーを止める不具合を見つけ、待受を維持する修正を行いました。修正版は実機再確認待ちです。この結果ではHTTP表示、App Server、AI推論の成立は確認できていません。
